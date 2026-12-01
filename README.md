@@ -10,13 +10,15 @@ Framewright turns approved director intent, production assets, and shot decision
 
 Framewright is not a one-click filmmaking system and it is not an autonomous AI director. It is a production tool for translating a resolved creative direction into clear, model-facing artifacts.
 
-`v4.2.7` · Codex Skill · Source available · Director trial
+**v5.0.0** · Codex Skill · Source available
 
 ## What is Framewright?
 
 Most prompt workflows begin with syntax. Framewright begins with a director's approved reading of a scene.
 
 It organizes intent, assets, shot decisions, continuity, and reference authority into a recoverable Production Spine. From that shared state, it compiles one active stage at a time into a storyboard, Shot Plate, Keyframe, or video-generation prompt. The output is structured enough to use in production while leaving room for the filmmaker's judgment.
+
+**v5.0.0** streamlines shot planning, preserves approved camera behavior in the shot that carries it, and builds local revisions directly from approved prompt text. See the [release notes](versions/iterations/framewright-v5.0.0-release-report.md).
 
 In v4.2, material performance keeps its trigger, visible emotional process, and aftermath through prompt compilation. Framewright can devise low-risk bodily detail within approved character meaning, and can add a specific brief vocal response when the director has granted that scope. The release validates prompt behavior; it does not claim a measured improvement in generated video quality.
 
@@ -58,7 +60,7 @@ Completing one stage may inform a later stage, but it never starts that stage au
 
 ## Current model routes
 
-These are the registered Framewright 4.2.7 routes. Select a listed route for the active artifact and operation.
+These are the registered Framewright 5.0.0 routes. Select a listed route for the active artifact and operation.
 
 ### Image
 
@@ -82,7 +84,7 @@ The [Kling 4.0 adapter](skill/framewright/references/runtime_profiles/kling_4_0.
 
 ## Optional director profile
 
-The [然哥导演 Profile](skill/framewright/references/director_profiles/RAN_DIRECTOR_PROFILE.md) shares my personal preferences and is synchronized through 2026-11-20. Alongside the EP04–5 preferences, it covers camera movement with blocking, handheld intensity and travel, casting identity during realistic rendering, editing uses for generated footage, early pacing estimates, and complete entrances and exits. Its SINO-CYBER section applies to that series. Select the profile explicitly in your request or project rules.
+The [然哥导演 Profile](skill/framewright/references/director_profiles/RAN_DIRECTOR_PROFILE.md) carries my optional directing preferences. It includes proposals led by the audience’s discovery and shot-specific handheld responses. Alongside the EP04–5 preferences, it covers camera movement with blocking, handheld intensity and travel, casting identity during realistic rendering, editing uses for generated footage, early pacing estimates, and complete entrances and exits. Its SINO-CYBER section applies to that series. Select the profile explicitly in your request or project rules.
 
 For example: `$framewright 选用然哥 Profile，用 Kling 4.0 为这场戏编写视频提示词。` The profile supplies director preferences; the selected target still owns serialization.
 
@@ -131,7 +133,7 @@ After installation, invoke the Skill explicitly with `$framewright`.
 
 ## Versioning and development
 
-GitHub `main` is the source of truth for the synchronized current release. The canonical specification in [`skill/framewright/references/framewright.md`](skill/framewright/references/framewright.md) matches the [immutable 4.2.7 snapshot](versions/releases/framewright-v4.2.7.md). The archive includes the [4.2.6 snapshot](versions/releases/framewright-v4.2.6.md), the [4.2.5 snapshot](versions/releases/framewright-v4.2.5.md), the [4.2.4 snapshot](versions/releases/framewright-v4.2.4.md), the [4.2.3 snapshot](versions/releases/framewright-v4.2.3.md), the corrected [4.2.2 snapshot](versions/releases/framewright-v4.2.2.md), and the [initial 4.2.2 snapshot](versions/releases/framewright-v4.2.2-initial.md). The original `v4.2.2` tag preserves the pre-correction release. The `v4.2.1` tag preserves the complete earlier Skill, including its adapters and validator.
+GitHub `main` is the source of truth for the synchronized current release. The [editable Core](skill/framewright/references/framewright.md) matches the [immutable v5.0.0 snapshot](versions/releases/framewright-v5.0.0.md). The [v4.2.7 snapshot](versions/releases/framewright-v4.2.7.md) preserves the previous release. The archive includes the [4.2.6 snapshot](versions/releases/framewright-v4.2.6.md), the [4.2.5 snapshot](versions/releases/framewright-v4.2.5.md), the [4.2.4 snapshot](versions/releases/framewright-v4.2.4.md), the [4.2.3 snapshot](versions/releases/framewright-v4.2.3.md), the corrected [4.2.2 snapshot](versions/releases/framewright-v4.2.2.md), and the [initial 4.2.2 snapshot](versions/releases/framewright-v4.2.2-initial.md). The original `v4.2.2` tag preserves the pre-correction release. The `v4.2.1` tag preserves the complete earlier Skill, including its adapters and validator.
 
 Promoted releases preserve older snapshots. Experimental candidates may remain isolated on local branches and do not become stable releases until separately approved. Desktop mirror and local-install synchronization are maintainer concerns; they do not change the public Skill interface.
 

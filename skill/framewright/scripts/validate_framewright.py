@@ -4,9 +4,12 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -2305,6 +2308,75 @@ def validate_core(
     return errors
 
 
+def replay_local_edit(plan_path: Path) -> tuple[bytes | None, list[dict[str, Any]]]:
+    """Replay the allowed literal substitutions on the pinned approved prompt."""
+    try:
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError):
+        return None, [issue("local_edit_plan_invalid", "Cannot read the local-edit plan as UTF-8 JSON.")]
+    if not isinstance(plan, dict) or set(plan) != {"approved_prompt", "approved_sha256", "edits"}:
+        return None, [issue("local_edit_plan_invalid", "Expected approved_prompt, approved_sha256, and edits.")]
+    locator, digest, edits = plan["approved_prompt"], plan["approved_sha256"], plan["edits"]
+    if not isinstance(locator, str) or not locator or not isinstance(digest, str) or not re.fullmatch("[0-9a-f]{64}", digest):
+        return None, [issue("local_edit_plan_invalid", "Supply the approved prompt path and its lowercase SHA-256 digest.")]
+    if not isinstance(edits, list) or not edits:
+        return None, [issue("local_edit_plan_invalid", "Supply at least one local edit.")]
+    try:
+        baseline_bytes = (plan_path.parent / locator).read_bytes()
+        baseline = baseline_bytes.decode("utf-8")
+    except (OSError, ValueError):
+        return None, [issue("local_edit_baseline_invalid", "Cannot read the approved UTF-8 prompt.")]
+    if hashlib.sha256(baseline_bytes).hexdigest() != digest:
+        return None, [issue("local_edit_baseline_mismatch", "The approved prompt bytes do not match the pinned SHA-256.")]
+
+    parts: list[str] = []
+    last_start = -1
+    cursor = 0
+    for index, edit in enumerate(edits, 1):
+        if not isinstance(edit, dict) or set(edit) != {"start", "before", "after"}:
+            return None, [issue("local_edit_plan_invalid", f"Edit {index} needs start, before, and after.")]
+        start, before, after = edit["start"], edit["before"], edit["after"]
+        if type(start) is not int or not isinstance(before, str) or not isinstance(after, str):
+            return None, [issue("local_edit_plan_invalid", f"Edit {index} needs an integer start and literal strings.")]
+        if start < cursor or start == last_start or start > len(baseline) or not baseline.startswith(before, start):
+            return None, [issue("local_edit_scope_invalid", f"Edit {index} overlaps, is out of order, or does not match the approved location.")]
+        if before == after:
+            return None, [issue("local_edit_scope_invalid", f"Edit {index} makes no change.")]
+        parts.extend((baseline[cursor:start], after))
+        last_start = start
+        cursor = start + len(before)
+    parts.append(baseline[cursor:])
+    try:
+        expected = "".join(parts).encode("utf-8")
+    except UnicodeEncodeError:
+        return None, [issue("local_edit_plan_invalid", "Replacement text must be valid UTF-8.")]
+    if expected == baseline_bytes:
+        return None, [issue("local_edit_scope_invalid", "The edit plan makes no net change.")]
+    return expected, []
+
+
+def validate_local_edit(candidate: bytes, plan_path: Path) -> list[dict[str, Any]]:
+    expected, errors = replay_local_edit(plan_path)
+    if expected is None:
+        return errors
+    if candidate != expected:
+        offset = next((i for i, (a, b) in enumerate(zip(candidate, expected)) if a != b), min(len(candidate), len(expected)))
+        return [issue("local_edit_text_mismatch", f"The candidate differs from the approved prompt plus the declared edits at byte {offset}.")]
+    return []
+
+
+def read_prompt_for_validation(path: Path, local_edit: Path | None) -> tuple[str | None, list[dict[str, Any]]]:
+    if local_edit is None:
+        return path.read_text(encoding="utf-8"), []
+    try:
+        raw = path.read_bytes()
+        text = raw.decode("utf-8")
+    except (OSError, ValueError):
+        return None, [issue("local_edit_candidate_invalid", "Cannot read the candidate UTF-8 prompt.")]
+    # Existing semantic checks consume universal newlines; compare the same read as raw bytes.
+    return text.replace("\r\n", "\n").replace("\r", "\n"), validate_local_edit(raw, local_edit)
+
+
 def validate_video_prompt_path(
     path: Path,
     target_model: str,
@@ -2317,6 +2389,7 @@ def validate_video_prompt_path(
     trace_path: Path | None = None,
     source_review: bool = False,
     recorded_dialogue: bool = False,
+    local_edit: Path | None = None,
 ) -> list[dict[str, Any]]:
     registry_data, registry_errors = load_adapter_registry(registry)
     errors = list(registry_errors)
@@ -2337,7 +2410,10 @@ def validate_video_prompt_path(
         "adapter_profile_contract": profile_contract,
         "compiler_instruction_sources": sources,
     }
-    text = path.read_text(encoding="utf-8")
+    text, local_errors = read_prompt_for_validation(path, local_edit)
+    errors.extend(local_errors)
+    if text is None:
+        return errors
     if character_limit is None:
         token_budget = isinstance(record, dict) and record.get("prompt_budget_unit") == "tokens"
         character_limit = max(len(text), 1) if token_budget else 10_000
@@ -2375,6 +2451,7 @@ def validate_keyframe_prompt_path(
     adapter_id: str,
     artifact_kind: str,
     registry: Path = DEFAULT_IMAGE_REGISTRY,
+    local_edit: Path | None = None,
 ) -> list[dict[str, Any]]:
     registry_data, registry_errors = load_image_adapter_registry(registry)
     errors = list(registry_errors)
@@ -2390,7 +2467,10 @@ def validate_keyframe_prompt_path(
     elif artifact_kind not in record.get("artifact_kinds", []):
         errors.append(issue("image_adapter_artifact_kind_unsupported", "Selected image adapter does not support this artifact kind.", adapter_id=adapter_id, artifact_kind=artifact_kind))
 
-    text = path.read_text(encoding="utf-8")
+    text, local_errors = read_prompt_for_validation(path, local_edit)
+    errors.extend(local_errors)
+    if text is None:
+        return errors
     if not text.strip():
         errors.append(issue("image_prompt_empty", "Image prompt may not be empty."))
         return errors
@@ -2453,6 +2533,43 @@ def run_regression(fixtures: Path, json_output: bool = False) -> int:
     return 0 if suite_errors == 0 else 1
 
 
+def validate_prompt_command(args: argparse.Namespace, path: Path) -> list[dict[str, Any]]:
+    if args.command == "prompt":
+        text, errors = read_prompt_for_validation(path, args.local_edit)
+        if text is not None:
+            errors.extend(validate_prompt_text(text, args.character_limit))
+        return errors
+    if args.command == "video-prompt":
+        return validate_video_prompt_path(
+            path, args.target_model, args.serialization_owner, args.adapter_id,
+            args.profile_contract, args.compiler_source, args.registry, args.character_limit,
+            args.trace, args.source_review, args.recorded_dialogue, args.local_edit,
+        )
+    return validate_keyframe_prompt_path(
+        path, args.adapter_id, args.artifact_kind, args.image_registry, args.local_edit,
+    )
+
+
+def build_local_edit(args: argparse.Namespace) -> list[dict[str, Any]]:
+    content, errors = replay_local_edit(args.build_local_edit)
+    if content is None:
+        return errors
+    try:
+        with tempfile.TemporaryDirectory(prefix=".framewright-edit-", dir=args.path.parent) as folder:
+            staged = Path(folder) / "prompt.txt"
+            staged.write_bytes(content)
+            errors = validate_prompt_command(args, staged)
+            if errors:
+                return errors
+            # Publish the validated inode atomically, including when two builders race.
+            os.link(staged, args.path)
+    except FileExistsError:
+        return [issue("local_edit_output_exists", "Choose a new output path for the revision.")]
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        return [issue("local_edit_build_failed", f"Could not build and validate the revision: {exc}")]
+    return []
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json", action="store_true", help="Emit JSON output.")
@@ -2480,6 +2597,12 @@ def main() -> int:
     keyframe_prompt_parser.add_argument("--adapter-id", default="midjourney_v8_2")
     keyframe_prompt_parser.add_argument("--artifact-kind", choices=sorted(IMAGE_ARTIFACT_KINDS), default="keyframe")
     keyframe_prompt_parser.add_argument("--image-registry", type=Path, default=DEFAULT_IMAGE_REGISTRY)
+    for command in (prompt_parser, video_prompt_parser, keyframe_prompt_parser):
+        edits = command.add_mutually_exclusive_group()
+        edits.add_argument("--local-edit", metavar="PLAN.json", type=Path,
+                           help="Require exact bytes from the approved prompt plus the declared local edits.")
+        edits.add_argument("--build-local-edit", metavar="PLAN.json", type=Path,
+                           help="Build and validate the revision from the plan; path must be a new output.")
 
     state_parser = subparsers.add_parser("state")
     state_parser.add_argument("path", type=Path)
@@ -2501,32 +2624,12 @@ def main() -> int:
     core_parser.add_argument("--image-registry", type=Path, default=DEFAULT_IMAGE_REGISTRY)
 
     args = parser.parse_args()
-    if args.command == "prompt":
-        return emit(str(args.path), validate_prompt_text(args.path.read_text(encoding="utf-8"), args.character_limit), args.json)
-    if args.command == "video-prompt":
-        return emit(
-            str(args.path),
-            validate_video_prompt_path(
-                args.path,
-                args.target_model,
-                args.serialization_owner,
-                args.adapter_id,
-                args.profile_contract,
-                args.compiler_source,
-                args.registry,
-                args.character_limit,
-                args.trace,
-                args.source_review,
-                args.recorded_dialogue,
-            ),
-            args.json,
-        )
-    if args.command == "keyframe-prompt":
-        return emit(
-            str(args.path),
-            validate_keyframe_prompt_path(args.path, args.adapter_id, args.artifact_kind, args.image_registry),
-            args.json,
-        )
+    if args.command in {"prompt", "video-prompt", "keyframe-prompt"}:
+        if args.build_local_edit is not None:
+            errors = build_local_edit(args)
+        else:
+            errors = validate_prompt_command(args, args.path)
+        return emit(str(args.path), errors, args.json)
     if args.command == "state":
         return emit(str(args.path), validate_state_data(load_yaml(args.path), args.path, args.check_locators), args.json)
     if args.command == "fixture":
