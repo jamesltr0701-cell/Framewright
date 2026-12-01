@@ -226,6 +226,41 @@ class SourceReviewTests(unittest.TestCase):
         entry["model_facing_carrier"].pop()
         self.assertIn("source_review_affected_uncovered", self.codes(data))
 
+    def test_approved_camera_response_stays_in_its_shot_after_local_revision(self):
+        data = trace()
+        camera = "她先坐低，画框才跟下来，停在坐姿眼高。"
+        fixed = "原位固定拍秤面。"
+        seat = "她放下布包。" + camera
+        blocks = {"s1": seat, "s2": fixed + "指针落定。"}
+        data["semantic_trace"] = []
+        for shot, source, span in (
+            ("s1", "画框晚于落座，最后回到眼高。", camera),
+            ("s2", "下一镜固定，读清秤面。", fixed),
+        ):
+            data["semantic_trace"].append({
+                "intent_id": "camera_" + shot, "source_locator": "approved shot " + shot,
+                "source_excerpt": source, "source_scope": [shot], "affected_shots_or_phases": [shot],
+                "requirement_type": "scoped_constraint", "treatment": "preserve",
+                "rationale": "Keep the camera choice approved for this shot during a prop revision.",
+                "preservation_status": "preserved",
+                "model_facing_carrier": [{"shot_id": shot, "role": "constraint", "span": span}],
+            })
+        revised = seat.replace("布包", "外套")
+        for name, first, second, expected in (
+            ("approved", seat, blocks["s2"], set()),
+            ("prop-only revision", revised, blocks["s2"], set()),
+            ("reduced to a style label", revised.replace(camera, "轻微手持。"), blocks["s2"], {"source_review_span_missing"}),
+            ("moved to insert", revised.replace(camera, ""), blocks["s2"] + camera, {"source_review_span_missing"}),
+            ("lost fixed support", revised, "跟拍秤面。指针落定。", {"source_review_span_missing"}),
+        ):
+            with self.subTest(name=name):
+                data["prompt_shots"] = {"s1": first, "s2": second}
+                data["prompt"] = first + "\n" + second
+                if expected:
+                    self.assertTrue(expected.issubset(self.codes(data)))
+                else:
+                    self.assertEqual(self.codes(data), set())
+
     def test_collapsed_or_reordered_relations_fail(self):
         for mutation in ("collapse", "reorder"):
             with self.subTest(mutation=mutation):
