@@ -64,6 +64,8 @@ Imported audio is a **voice-profile source**, not a general music, sound-effect,
 
 Write clear prose in the language resolved by Core §8.7. Use compact sections only when useful to express source roles, shared conditions, shot or phase progression, sound, and final state. Keep platform settings, ownership fields, and compiler rationale in the Run Card.
 
+For each live-action unit covered by an active Profile's explicit visual style, make the first sentence describing the intended picture state that style and one visible way the applicable shot or phase achieves it. Use the same opening in compact prose. Keep any necessary source binding, primary edit identification or assigned keyframe time in place. Scope the style to the relevant shot in a mixed unit, preserve directed camera setups and edit boundaries, and omit this addition when no Profile style applies.
+
 - Give each active mention its job. Reuse identities and objects across cuts without restating a character biography in every shot.
 - Preserve the approved shot count, cut order, action triggers, local performance changes, and end state. A continuous shot explicitly remains uninterrupted; describe changes as phases, not numbered shots. Kling's automatic storyboarding is not permission to add cuts, and no separate “disable Smart Storyboard” switch is assumed.
 - Keep physical movement and camera response distinct. A quick pan stays inside its shot when directed; a source-approved cut remains a cut. Timestamps express approved timing, not guaranteed frame accuracy. Do not invent durations to make an infeasible sequence appear resolved.

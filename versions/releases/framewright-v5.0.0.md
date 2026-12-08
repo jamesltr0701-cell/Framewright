@@ -1289,6 +1289,10 @@ video_prompt_ir:
 
 Core owns every semantic field, validates that the three beat scopes are disjoint, and sets `adapter_input_status: approved` only when material decisions are resolved. The IR may carry internal rationale needed for traceability, but adapters must not emit that rationale or other compiler metadata. It normally remains in memory; save it only when the director explicitly requests a diagnostic artifact.
 
+When a selected project or director Profile explicitly specifies a visual style for live-action footage, resolve the applicable look and its visible execution for **each** generation unit in `final_look` and the relevant shot's `camera_contract` or shot plan. Open that unit's Generation Goal with the style and one concrete way the viewer will see it in this shot, tied to its subject, action or frame. Use the adapter's equivalent opening visual prose when its native form has no goal field. Keep required headers, reference bindings and shot markers in their native positions. A style adjective alone, a Run Card note or a cue confined to a later shot leaves the goal incomplete.
+
+Respect shot-specific direction. For a locked frame or an aerial take, keep the specified support and use only compatible parts of the look. A graphic-only unit outside the Profile's scope gets no live-action treatment. In a mixed unit, name the applicable live-action shot in the opening goal without assigning its camera behavior to the graphic or other exempt shots. With no applicable explicit Profile style, compile the approved goal normally. This rule introduces no default look, camera move or extra heading.
+
 `performance_contract` may carry optional beat-level stimulus, interpretation or delay, coordinated carrier groups, listener response, secondary-motion cause, and residual state. `sound_contract` may carry the optional authorized `vocal_events`, recorded dialogue authority, and scoped silence modes described in §8.12. These extend the existing 1.1 IR fields without adding a required top-level key or changing the meaning of older records. The adapter receives only the resolved, approved current-scope values; preference provenance stays internal. Serialize event counts and either the locked text or the admitted recording's turn assignments, as applicable.
 
 Every registered target, including Seedance 2.0, uses one formal subordinate adapter. The adapter receives the approved IR read-only, qualifies target-specific feasibility, and serializes one clean prompt. It may choose target syntax, block order, native material notation, route fields, compression tactics, and model-specific execution wording. It may not originate or change directing intention, directorial voice, scene structure, endpoint purpose, reference authority, continuity, generation-unit boundaries, or any director lock. If the IR is incomplete or incompatible, the adapter returns a compact conflict to Core instead of repairing creative meaning itself.
@@ -1343,7 +1347,7 @@ Each unit file must:
 - preserve shared visual, identity, environment, geography, object, and sound context;
 - carry only active references needed for that unit.
 
-Shared sections should remain byte-identical across unit prompts unless an approved local state change requires a limited difference.
+Shared sections should remain byte-identical across unit prompts unless an approved local state change requires a limited difference. The opening goal describes each unit's own shot.
 
 ## 14. Runtime Cleanliness
 
@@ -1472,6 +1476,8 @@ semantic_trace:
 ```
 
 Semantic Trace is not a second editable source and is not saved by default.
+
+After compression, read the opening goal of each independently submitted unit against the active Profile and the approved shot. Where §13.1 applies, the opening words must communicate both the look and how this shot shows it. Check that any fixed, aerial or otherwise specified treatment still reads as directed. For a local revision apply this check within the authorized spans only (§15.1). Leave an unrelated approved opening byte-identical.
 
 When a pivotal beat could read in two materially different ways (who notices, whom a look addresses, or when a reveal lands), derive one neutral viewing question and its observable answer from the approved direction before drafting or repairing it. For a blind read, give an independent reader only the clean final prompt with enough adjacent shot text to understand the cut, plus the question. Withhold the expected answer, source notes, trace and version labels. Ask what could be seen or heard and which words establish it. Compare with the intended reading afterward. If the text admits a consequential opposite reading, clarify the smallest authorized clause and read it back. Preserve intended ambiguity. If the wording already settles the point but the take missed it, diagnose the take under §16.2. An author-only readback can flag uncertainty when an independent reader is unavailable; label it accordingly. Use this check selectively, outside the clean prompt.
 

@@ -296,6 +296,8 @@ NEGATIVE
 
 Omit a heading when it adds no executable value, except Smart Edit must retain explicit edit scope and content-to-preserve language.
 
+For each live-action unit covered by an active Profile's explicit visual style, open the native goal with that style and one visible way the applicable shot achieves it. Preserve this opening when compacting. Omni Reference and Long Video use the first sentence of `GENERATION GOAL`, after any required material bindings. Smart Edit uses `EDIT GOAL` only within the authorized edit scope. First and Last Frames uses the start of `MIDDLE MOTION + STATE CHANGE` after the endpoint assignments. Extend gives the treatment alongside the mandatory direction and trigger in the opening sentence of `EXTENSION DIRECTION + TRIGGER`. Respect the source boundary and directed camera setup; in mixed units name the applicable shot. If no Profile style applies, omit this addition.
+
 ### 6.1 Existing Advanced Control Schemas
 
 Use these only when the corresponding already-declared control profile is active.
