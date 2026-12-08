@@ -180,6 +180,8 @@ non_diegetic_music: N/A
 
 For `i2va`, prepend the first-frame alignment instruction. For `fl2va`, prepend the first- and last-frame alignment instruction. For `l2va`, prepend the last-frame alignment instruction. The instruction owns endpoint placement only; it does not grant the endpoint image global authority over unassigned motion, camera, or intermediate states.
 
+For each live-action unit covered by an active Profile's explicit visual style, open `integrated_multimodal_description` immediately after `[Shot 1]` with the style and one visible way the shot achieves it. If the first shot has a different directed treatment, identify where the style starts without changing that opening shot or presenting a later action out of order. Keep endpoint instructions intact. If no Profile style applies, omit this addition.
+
 `integrated_multimodal_description` carries the timeline's visual style, composition, subjects, environment, actions, reactions, camera, dialogue, singing, and synchronized diegetic sound. Keep material performance as a local cause, response, transition, and residual state rather than a global emotion adjective. `overall_soundscape` summarizes ambience, physical action sounds, and non-verbal human sound without repeating a counted vocal event. `non_diegetic_music` describes audience-only score or uses `N/A` under Framewright's default no-music rule.
 
 ### 6.2 Full-Reference Mode: Ref2VA
@@ -198,7 +200,7 @@ non_diegetic_music:
 Rules:
 
 - `subject_definitions` defines every H3 label, its sources, reference role, and main properties to follow.
-- `summary` begins with the applicable task relationship or combined relationships and gives one short account of the target video.
+- `summary` begins with the applicable task relationship or combined relationships. In that opening sentence, carry the applicable Profile style and its shot-specific visible treatment under the same conditions as in §6.1. Keep the account of the target video short.
 - `retention_analysis` records where each label applies and its approved visible or audio relationship marker.
 - `detailed_description` describes the target video shot by shot in playback order, inserting labels exactly where their authority applies.
 - `overall_soundscape` and `non_diegetic_music` follow the same sound ownership rules as the base modes.
