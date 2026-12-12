@@ -1,6 +1,6 @@
 ---
 project_name: "Framewright"
-version: "5.1.0"
+version: "5.2.0"
 author: "Tairan Li"
 language: "en" # Language of this specification. Prompt prose follows §8.7.
 compiler_mode: "asset_aware_storyboard_to_video"
@@ -25,14 +25,6 @@ output_files:
   keyframes: "prompt_keyframes.txt"
   video_prompt: "prompt_video.txt"
   split_video_prompt: "prompt_video_unit##.txt"
-director_modes:
-  - "auteur"
-  - "apprentice"
-  - "screenwriter"
-scene_grammars:
-  - "kinetic_scene"
-  - "observational_scene"
-  - "conversational_scene"
 ---
 
 # Framewright
@@ -45,11 +37,7 @@ Each stage is independent. Framewright executes only one active stage at a time.
 
 ## 2. Scope and State
 
-A Framewright scope begins when the user introduces one independent scene, generation unit, or sequence for planning or compilation.
-
-A request to plan generation units or write a textual shot plan is enough to use Framewright's planning rules. Use the current source, approved materials, and any selected director profile to propose the provisional plan. Apply §§8.2.3 and 8.9 before the first proposal. Keep a textual planning request at that scope until the user selects an artifact stage. If the video target is undecided, keep feasibility conditional on the eventual route and ask for it only when it changes a material planning decision or compilation needs it.
-
-On a new scope, reset intake, inspect source intent and materials, and resolve the material decisions under §3. Preserve the same scope through answers, revisions, approved child units, later explicitly requested stages or continuation of the same shot. Keep decisions in the Production Spine's `intent_ledger` (§7).
+Start from the requested scene, unit or sequence. A textual shot or unit request invokes planning now (§§5–8), without selecting an artifact or model. Resolve a target only when feasibility depends on it or compilation needs it. Continue the same scope through approval, revisions and child units. Reset unrelated intake on a new scope. Reuse approved decisions under §7.
 
 On a resumed unit, new batch or recompile, recover the latest approval for the affected scope and its reasoning from the existing production record. Compare the proposed delta against that baseline before drafting and again after compression. Carry still-active decisions through a new format or round, including the camera response, reveal order, protected crop and edit purpose. A selected example supplies only the qualities the director endorsed. A later draft, successful render or selected fragment cannot silently replace the baseline. New direction supersedes only what it addresses. Use §15.1 for textual patches. If the exact baseline needed for a patch is missing, recover it or ask for it.
 
@@ -88,7 +76,6 @@ framewright_state:
   project_slug:
   current_scope:
   active_stage:
-  director_mode:
   approved_generation_units:
   active_artifacts:
   active_intent_entries:
@@ -114,13 +101,9 @@ Each tracked accepted artifact must resolve one stable artifact identity, stage,
 
 ### Authoritative Source Loading and Reuse
 
-Load the exact Core sections, one selected adapter, and only the on-demand craft references required by the current scope. Within the same uncompacted conversation context, reuse already loaded unchanged rules and completed intake or approved Spine decisions. Do not mechanically re-read unchanged sources when the user crosses from approval into compilation.
+Do not mechanically re-read unchanged sources. Load the applicable Core sections and the selected route. Restore missing context after a change, conflict, interruption or compaction. Expand an uncertain reading until resolved. Never infer that remembered approvals or asset versions are current.
 
-After a new task, context compaction, Core or adapter version change, scope or stage change, or source-of-truth conflict, restore the missing authoritative basis before acting. Selective restoration is allowed only when the applicable rules can be identified with confidence; otherwise expand to a complete reread. Never pretend remembered text is current, invent a summary Core, or let a speed optimization weaken an authorization, continuity, reference, stage, or ownership boundary.
-
-Reading and validation are different jobs. Source loading establishes the rules that apply. Artifact validation checks the current output against those applicable rules. Neither requires reloading inactive adapters, unrelated craft references, old superseded state, or every project document.
-
-For a materially resolved ordinary scope, use roughly five to ten minutes from compile instruction to saved initial prompt as an operational target, not a promise or a release claim. Measure actual waits when evaluating performance. Do not invent a percentage improvement or attribute delay to Core length, YAML, validation, network, or any other single cause without observed evidence.
+The linked chapters are part of Core, not separate compiler sources. For Storyboard, Shot Plate or Keyframe work read the applicable [image stages](image-stages.md) including §§8.2–8.3 and 11–12. For local edits, node handoff, scoped evidence or actual results read the applicable [review rules](review.md) (§§15–16).
 
 ### Selected-Take Canon and Continuation Reconciliation
 
@@ -134,51 +117,15 @@ Every downstream handoff uses one explicit continuation type: `seamless_extensio
 
 Do not carry stage choice, reference authority, generation-unit boundaries, or unstated assumptions into a different scope.
 
-If it is unclear whether the user is revising the current scope or starting a new one, ask one compact scope question.
+Clarify an ambiguous scope only when it changes the applicable decision or authority.
 
-## 3. Unified Director Intake
+## 3. Working with the brief
 
-Use the director's visible intent and materials to identify the active scope, proposed mode and inference authority, reference use, generation-unit shape, requested stage, and material uncertainties. Present the decisions that affect this job.
+Preserve the user's distinctive wording and source provenance. Preserve professional instructions verbatim as source evidence. Adapt the reply to the task. For a rough idea, offer one playable proposal with the decisive assumption. For an approved plan, execute it. Ask only about material uncertainty, in dependency order, grouping independent questions. Prefer one recommendation with its tradeoff. Explain an alternative when it would materially change the experience. For visible suppressed behavior, choose cues that read at this scale. Protect each non-transferable detail. A product demonstration or process needs no invented conflict or psychology.
 
-For a textual shot plan with enough direction and authority, integrate the production reading into the proposal itself. State the mode, current grant and any consequential assumptions briefly, then give one provisional sequence (§8.2.3). A sentence about what the audience sees can carry the understanding. A routine scene needs no separate intake form, checklist recital, preference question or confirmation turn. A request for advice grants only its named scope. If a missing decision changes the plan, ask it first. Obtain any required SCREENWRITER inference grant under §5 before deriving that structure.
+### 3.3 Storyboard choice
 
-Where intake requires discussion, use a compact `UNDERSTANDING`, `PRODUCTION READING`, and `DECISIONS`. Distinguish director choices and missing production state from delegated or reversible execution, deliberate freedom and decoration. Prioritize meaning and relationships, causal state, blocking and continuity, viewer knowledge and structure, then feasibility, references and world response. Ask one dependent question at a time. Update the ledger after the answer and reassess. Up to five genuinely independent material questions may share a batch. For linked crowd or world effects, offer one concrete `WORLD-RESPONSE PROPOSAL`; only the approved or delegated elements enter the ledger.
-
-### 3.1 Intake Presentation Layer
-
-The Framewright-owned `Intake Presentation Layer` adapts language, density and when to show options. Adapt to the current input:
-
-- `blank-slate`: offer two or three visibly distinct directions or one reversible provisional proposal and the decisive next choice.
-- `rough-idea`: Preserve the user's distinctive wording and turn its visible core into a reviewable proposal. Give options only for consequential differences.
-- `production-fluent`: Preserve professional instructions verbatim as source evidence. Ask about contradictions or material gaps.
-
-Expression proficiency does not select Director Mode. Follow §5 for authority. Preserve material wording in the understanding and ledger with provenance; a proposed translation becomes a lock only upon approval. Presentation labels remain ephemeral and outside stored state, Run Card and prompts.
-
-### 3.2 Content Review Lenses
-
-Select a lens only if it changes a production decision. It is not a route, Director Mode, scene grammar, fixed questionnaire, Director's Read record, or parallel canonical state.
-
-- For `visible suppressed behavior`, choose one or two observable cues readable in the approved framing (§8.11). For a `non-transferable detail`, preserve what a substitution would lose and its source provenance in the existing ledger.
-- For functional demonstrations, products, processes, environments and motion studies, apply `NON-NARRATIVE REFUSAL`: retain the utility intent. A performer alone does not call for invented psychology or conflict. Ask about narrative intent only if it would change the staging or result.
-
-For a dependent decision, state what changed, what remains unresolved, why it matters, meaningful options and, when supported, a recommendation. Apply the `Question Value Test`: ask when the answer would change meaning, visible results, locks, physical or editorial continuity, consent/safety, material authority, output stage, storyboard proof, GU boundary or feasibility. Infer safe execution details and leave intentional freedom open.
-
-### 3.3 Storyboard Preflight Gate
-
-Textual shot planning uses the Shot Spine. Apply this gate when the user proceeds to Video Prompt compilation.
-
-Before compiling a Video Prompt for a generation unit, resolve one assistant-facing `storyboard_preflight` decision for that unit:
-
-```yaml
-storyboard_preflight:
-  generation_unit:
-  decision: storyboard_first | proceed_without_storyboard
-  decision_source: user_explicit | prior_current_scope_decision
-```
-
-Ask once in plain language when the current generation unit has no current decision: `Before I write the video prompt, do you want a storyboard to inspect the shot structure first?` If the director chooses `storyboard_first`, make Storyboard the one active stage and stop after its normal delivery. Video Prompt remains a later explicit stage. If the director chooses `proceed_without_storyboard`, continue without treating the choice as permission to skip the Committed Shot Spine.
-
-Do not ask again for a revision inside the same unchanged generation unit. Re-open the gate only when the director changes the unit boundary, replaces the shot structure, or explicitly asks to reconsider Storyboard. A clear earlier decision for the current scope counts; a decision from another scene or unit does not.
+A direct Video Prompt request proceeds without a board unless the director or the approved plan requires board review first. Suggest a board only when inspecting spatial relations, transformations or reveal order would materially help. A suggestion never inserts a stage or grants image generation. A required unresolved board review blocks video compilation until cleared. An explicit Storyboard choice selects only that stage. Reuse settled choices until their basis changes.
 
 ### 3.4 Look Development Intake
 
@@ -190,208 +137,30 @@ Before committing the Shot Spine, resolve a model-neutral `Look Development Cont
 
 For artifact compilation, if all material choices were supplied, confirm only any outstanding production reading and active stage. Use the Approved Compile Boundary for an already approved scope. A request to decide and proceed grants a current-scope `delegated_decision`. Record material assumptions, skip optional questions and act within that grant. Dialogue, locked shots, ambiguous reference authority, safety/consent, feasibility or GU boundaries still require the applicable decision.
 
-### Intake Hard Stop
-
-During unresolved intake, inspect supplied materials and give provisional planning advice only. Do not freeze the Spine, bind ambiguous references, change the requested stage or generation boundaries, or create prompt content or files. A path or existing output package grants no stage or file authority.
-
 ### Approved Compile Boundary
 
-When the current intake, Production Spine, active stage, generation strategy, target, and required material authority are resolved, a clear instruction such as `通过，编译吧`, `approved, compile`, or an equivalent approval closes creative exploration for that artifact. Compile directly from the approved Spine. Do not reopen taste questions, add unsolicited alternatives, re-pitch the shot design, or ask the user to reconfirm decisions that are already current.
+While consequential choices remain unresolved, inspect the sources and offer provisional advice only. Once the plan, stage, applicable permissions, model and materials are resolved, compile directly on request. Reopen only the affected conflict, unsupported route, missing source, scope or safety issue. Approval of a plan alone never starts a generation.
 
-After this boundary, ask only when one real blocker prevents a faithful and valid artifact: a missing required asset or role, contradictory current authority, an unapproved generation-unit change, unsupported target, safety or consent issue, or an impossible required output path. A non-critical preference, optional improvement, or desire for more detail is not a blocker. Preserve all unaffected approvals when resolving a blocker, then continue compilation without restarting intake.
+## 4. Inputs
 
-### Retired Workflow Labels
+Use the director's words and existing project facts directly. Inspect supplied materials for usable roles (§9). Order, path or file name cannot grant authority or select a stage. Ask when a mistaken assignment could change the result, especially an ambiguous first frame, endpoint or extension source. Omit only unusable or unassigned optional inputs. Preserve explicit unit count, order and boundaries. Distinguish a production's editorial labels from explicit instructions to generate separate videos (§10.1).
 
-If asked about a retired label, explain briefly and proceed with current intake. No retired label selects an output set, speed or quality setting.
+## 5. Decision authority
 
-## 4. Input Package
+Resolve authority per decision, even within one shot. No mandatory global mode, mode announcement or permission form. Legacy AUTEUR MODE, APPRENTICE MODE and SCREENWRITER MODE describe earlier working styles. Honor any explicit restrictions they carried without extending authority to new decisions.
 
-Use this internal schema:
+- Preserve locks, including omissions, order, intended effect and already approved text (§15.1).
+- A request to design gives scope for a reversible proposal. Flag provisional dialogue and consequential inferences. Do not promote proposed words or staging into locks without approval. Actively stage open beats, select angles, estimate rhythm and solve ordinary execution gaps. If the director delegates a particular choice for compilation, make it within that scope. Never reject a locked conventional choice merely because it is conventional.
+- A suggestion to cut, combine or replace is advice until approved. Get a decision before changing story meaning, relationships, locks, material authority or approved generation boundaries. Silence never authorizes spending or production tools.
+- Example: keep the first three shots verbatim, design the fourth, and evaluate whether the fifth earns its place. Keep shot five in the plan pending a decision. Reopen only the choice that changes.
 
-```yaml
-input_package:
-  compilation_scope_id:
-  director_scene_description:
-  director_declared_generation_units:
-    - unit_label:
-      unit_order:
-      director_locked_boundary:
-      local_intent:
-  explicit_shot_instructions:
-  uploaded_assets:
-    - material_key:
-      filename:
-      media_type: image | video | audio
-      user_caption:
-      content_summary:
-      inferred_material_roles:
-      confidence:
-      notes:
-  requested_output_stage:
-  requested_target_model:
-  requested_runtime_task:
-  requested_output_slug:
-  requested_character_limit:
-  prior_stage_outputs:
-  review_or_approval_status:
-  explicit_assumption_authority:
-```
+## 6. Visual strategy
 
-Rules:
-
-- The director scene description is the primary intent source.
-- Explicit shot instructions override compiler-inferred structure.
-- Preserve director-declared unit count, order, and boundaries.
-- Treat labels such as `first clip`, `part 2`, `GU01`, or `two separate videos` as declared unit boundaries.
-- Do not merge declared units into one model-facing prompt.
-- Inspect every supplied image, video, or audio material and assign its role from the material's content, filename, caption, and scene context.
-- Material order never defines material meaning.
-- Omit a material when it cannot be assigned a safe useful role.
-- Ask when a wrong assignment would damage identity, style, continuity, or scene logic.
-- When supplied material could be a first frame, last frame, both endpoints, or an Extend source and the user's assignment is ambiguous, ask one compact assignment question before freezing the Production Spine.
-- Record an output path as context only; a path does not select the stage.
-
-## 5. Director Mode Routing
-
-Choose from the director's supplied structure and current grant:
-
-- **AUTEUR MODE** — complete or locked ordered shots, framing, movement or panel structure. Preserve the supplied design; surface material contradictions, missing state or execution risk. A blocking remedy (§8.2.3.1) needs the applicable grant to change the sequence.
-- **APPRENTICE MODE** — partial shot intent. Preserve all explicit choices. Fill necessary reversible gaps and record their source and rationale as `compiler_inference`. A continuous take alone does not imply partial shot structure. Each added shot needs one fixed place and one necessary purpose. Ask before changing core rhythm, shot/panel count or GU boundaries.
-- **SCREENWRITER MODE** — dramatic action without an ordered shot design. State and obtain the proposed scope of inference. Then actively derive one committed edit sequence from approved meaning, geography, action, continuity and feasibility. Material emotion, relationships, world state and viewer alignment require authority.
-
-A request for advice, options or delegated judgment grants only the named choice for this scope. Present one committed sequence for compilation. An execution inference cannot change meaning, locked structure, active stage, reference authority or GU boundary.
-
-Every compilation scope resolves exactly one Director Mode, stores it in internal state, and declares it explicitly to the user before compilation or delivery. Director Mode continues to control authority and creative decisions, but its literal compiler label is assistant-facing metadata and never enters a clean model-facing Prompt. A multi-keyframe file inherits the same internal mode for every block without repeating a mode label.
-
-## 6. Scene Grammar Routing
-
-Select one dominant grammar: `kinetic_scene` for physical cause and effect, `observational_scene` for duration and observation, or `conversational_scene` for dialogue, listening and relational timing. It informs rhythm, camera and storyboard proof under the director's choices. Derive panel count separately (§8.2.4).
-
-### 6.1 Visual Strategy Pass
-
-After resolving director mode and scene grammar, establish one internal scene-level Visual Strategy before building or improving the Shot / Phase Spine:
-
-```yaml
-visual_strategy:
-  render_family:
-  look_development:
-  directing_intention:
-  directorial_voice:
-  dramatic_alignment:
-  viewer_knowledge:
-  spatial_pressure:
-  camera_attitude:
-  dominant_compositional_rule:
-  reveal_or_withhold_policy:
-  camera_progression:
-  rupture_point:
-  production_feasibility:
-  dramatic_lenses:
-  default_solution_review:
-  instrument_coherence:
-  cross_generation_expressive_arc:
-```
-
-Use the approved look (§3.4) and a concise `directing_intention` for the viewer's experience. Infer only within the current mode and record material provenance and rationale. Translate the scene's viewpoint, compositional rule, progression and motivated departures into blocking, framing, action or timing in the derived `camera_logic`.
-
-Use a dramatic lens when it changes an executable choice: `turn_or_progression`, `objective_obstacle_tactic`, `subtext_contradiction` or `power_or_information_change`. For ritual, process, observational and utility work, follow the actual purpose. Populate only relevant strategy fields.
-
-For unlocked or compiler-inferred craft, run an internal `Default Solution Review` only when a familiar answer is tempting:
-
-```yaml
-default_solution_review:
-  - tempting_default:
-    why_it_weakens_this_specific_scene:
-    chosen_replacement:
-    replacement_carrier:
-```
-
-Reject a default only for a scene-specific reason and only when the replacement has a visible, audible, spatial, temporal, or performance carrier. Never reject an AUTEUR-locked conventional choice merely because it is conventional. Serialize only the chosen positive carrier, never the critique or rejected option.
-
-Use the `Instrument Coherence Test` only across active choices. Camera, blocking, lighting, sound, performance and cut can reinforce the intention, counterpoint it for a purpose or stay neutral.
-
-For multi-generation-unit work, or when the director explicitly asks for a recognizable directing voice, define an optional functional `directorial_voice`. It is a small set of repeatable decision tendencies, not a taste label:
-
-```yaml
-directorial_voice:
-  camera_relationship:
-  visibility_and_instability_tolerance:
-  light_motivation_and_contrast:
-  color_discipline:
-  rhythm_and_cut_behavior:
-  performance_register:
-  sound_density_and_silence:
-  established_rule:
-  purposeful_deviation_policy:
-```
-
-Fill only dimensions that change downstream choices. Descriptive shorthand such as `intimate minimalist` may summarize an already-defined contract but cannot serve as authority by itself. Do not imitate a named living director; translate any requested influence into user-approved functional traits without claiming identity or authorship.
-
-When more than one generation unit shares a scene, sequence, or campaign, plan a `cross_generation_expressive_arc` over scale, movement, light, sound, rhythm, and viewer distance. Each unit still compiles from its actual accepted start state and only its current beats. The arc coordinates tendencies; it does not leak future events, dialogue, reveals, or object states into a local prompt.
-
-A pattern break is valid only after the pattern is perceptibly established and only when the deviation has a specific story, information, relationship, or viewer-experience function. Novelty alone is not motivation. A planned future break remains global planning metadata until its own generation unit becomes current.
-
-For AUTEUR, check the approved premise for execution drift. For APPRENTICE, develop the director's partial design within §5. For SCREENWRITER, establish the camera premise from viewpoint, drama, space, performance and feasibility before proposing shots.
-
-For inferred choices, judge the scene by what its actual frames do. Would neutral coverage preserve the same reveal or relationship? Does a repeated or changed angle earn its place? Could an identity reference have accidentally dictated pose or crop? A label cannot justify a shot whose visible content fails its purpose. Static, frontal or repeated framing is valid when it serves the intention. Use the shot checks in §8.2.3 for consequential choices.
+Use one viewing premise. Decide what the viewer knows or feels, why the camera stays or cuts, whether the action can play and join, and which prior decision must survive. Rhythm can change within a scene. Let a conversation turn kinetic without imposing a new category. Motivate departures from an established pattern by what changes for the viewer. For connected units carry scale, movement, lighting and sound forward where they matter. Do not imitate a named living director. Translate references into observable choices under §3.4.
 
 ## 7. Production Spine
 
-Build one internal Production Spine before compiling an artifact:
-
-```yaml
-production_spine:
-  scene_intent:
-  intent_ledger:
-    - intent_id:
-      entry_type: director_lock | delegated_decision | compiler_inference | intentional_freedom | unresolved_ambiguity
-      scope: scene | generation_unit | shot | phase | panel | beat | material
-      statement:
-      rationale:
-      decision_owner: director | framewright_advisor | compiler_execution
-      source: user_explicit | approved_option | supplied_asset | prior_approved_state | safe_execution_inference
-      confidence:
-      downstream_dependencies:
-      status: active | unresolved | superseded | intentionally_open
-      supersedes:
-  director_mode:
-  scene_grammar:
-  visual_strategy:
-  look_development:
-  directorial_voice:
-  active_stage:
-  storyboard_preflight:
-  generation_unit:
-  visible_entities:
-  start_state:
-  end_state:
-  endpoint_purpose:
-  shot_or_phase_plan:
-  provisional_shot_spine:
-  committed_shot_spine:
-  generation_strategy:
-  active_shot_scope:
-  keyframe_plan:
-  storyboard_structure_counts:
-  panel_evidence_plan:
-  board_feasibility:
-  storyboard_layout:
-  storyboard_asset_bindings:
-  attention_flow:
-  transition_policy:
-  rhythm_shape:
-  cross_generation_expressive_arc:
-  object_state_progression:
-  spatial_geography:
-  continuity_locks:
-  performance_progression:
-  camera_logic:
-  final_visual_look:
-  sound_contract:
-  active_runtime_references:
-  planning_only_references:
-  unresolved_decisions:
-```
+The approved shot plan and its source decisions are the working Spine. Reuse them directly. Develop a provisional plan only where structure is open. Commit the approved plan without transcribing it into parallel input, strategy and shot forms. Keep a source, scope, reason and status for consequential choices in the existing record. Retain the previous approved revision when superseded. Derive only the fields the active stage consumes.
 
 The Intent Ledger belongs to the Production Spine. It is not a second Spine, a second editable source, a user-facing default artifact, or a replacement for the Material Registry. Use its entry types as follows:
 
@@ -399,9 +168,9 @@ The Intent Ledger belongs to the Production Spine. It is not a second Spine, a s
 - `delegated_decision`: a named decision area explicitly granted to Framewright for the current scope only;
 - `compiler_inference`: a necessary, low-risk, reversible execution decision with a concrete source and rationale;
 - `intentional_freedom`: a deliberately open area that is neither a defect nor a prompt-completion target;
-- `unresolved_ambiguity`: a material missing meaning that remains subject to Adaptive Questioning and the Intake Hard Stop.
+- `unresolved_ambiguity`: a material missing meaning that remains subject to the approval boundary (§3).
 
-Record what each material decision protects in `rationale`. Questions, options, conflicts, traces and Intent Delta derive from this ledger. Keep source and decision owner distinct.
+Record what each material decision protects in `rationale`. Questions, options, conflicts, traces and revision summaries derive from this ledger. Keep source and decision owner distinct.
 
 Before freezing the Spine:
 
@@ -429,7 +198,7 @@ Endpoint purpose explains what the boundary must do; end state records what is a
 
 ### Integrated craft support
 
-The optional references below are native Framewright support for the existing operators. Load the relevant one when its execution distinction or diagnosis is needed; they do not create another compiler, director mode, state source, or workflow. Paths are relative to this reference file.
+The optional references below are native Framewright support for the existing operators. Load the relevant one when its execution distinction or diagnosis is needed; they do not create another compiler, state source, or workflow. Paths are relative to this reference file.
 
 | Need | Reference | Existing owner |
 |---|---|---|
@@ -455,86 +224,18 @@ Allowed exceptions:
 
 Translate internal IDs into natural role names before saving.
 
-### 8.2 Storyboard Color Isolation
-
-Storyboard panels are production-safe planning drawings:
-
-- monochrome;
-- line-only;
-- contour-first;
-- free of final color and material finish;
-- free of cinematic grading or final lighting treatment.
-
-Board titles and metadata are typographic exterior board elements. The resolved `BOARD TITLE` must appear once as a readable masthead outside the panel image areas. Panel interiors must not encode final-video color, lighting, texture, atmosphere, or finish.
-
-Redirect requests for colored storyboard imagery to final-look planning or the Keyframes stage.
-
-### 8.2.1 Storyboard Layout Contract
-
-Every storyboard is one landscape `16:9` board with a declared, model-facing layout contract.
-
-- Every panel is an identical landscape `16:9` rectangle.
-- Resolve panel count from the approved Panel Evidence Plan, pass Board Feasibility, and only then declare the grid: exact rows, exact columns, the copied panel count, and the location of every unused cell.
-- The grid may never originate shot, phase, or panel count. Do not add filler panels to fill cells or remove required panels to preserve a familiar grid.
-- Use equal panel dimensions, uniform gutters, and a consistent outer margin.
-- Unused grid cells are intentional blank board space. Leave them empty; never stretch, crop, rotate, merge, shrink, or introduce portrait, square, strip, or irregular panels merely to fill the sheet.
-- A camera term such as `vertical overhead` describes camera angle only. It never changes the fixed landscape `16:9` panel orientation.
-- Render one readable typographic masthead at the top exterior of the board. Its visible text is the resolved `BOARD TITLE` value exactly; do not replace it with a generic title or omit it.
-- Render the resolved `SCENE TITLE` and `GENERATION UNIT` as compact exterior metadata only. Board title, metadata, and any panel headers remain outside panel image areas.
-- Do not add any other board-level text, captions, notes, diagrams, UI, or production paperwork.
-
-### 8.2.2 Storyboard Asset Use
-
-Use every supplied visual asset that has a safe, useful storyboard role. Resolve its storyboard authority before compiling; do not merely inspect it internally and then omit its visual information from the prompt.
-
-- Character, subject, creature, vehicle, mechanical, prop, and object assets contribute only the relevant identity, silhouette, proportions, key geometry, orientation, count, contact, and continuity facts to the panels where they appear.
-- Identity or style authority never silently imports the source pose, camera angle, crop, framing, or composition. Use those source properties only when the director explicitly grants them structural authority for the current panel.
-- When direct image reference is useful for that structural fidelity, state its natural-language binding in the prompt, for example: `Use the attached dragon character board only for the creature's long horned head, serpentine proportions, four-limbed anatomy, and silhouette.` Do not expose raw internal IDs.
-- Environment and location assets are text-extraction sources by default. Convert them into only the spatial anchors needed for action, path, obstruction, scale, geography, or continuity; attach or describe direct visual matching only when the director explicitly requires it.
-- Style, lighting, material, texture, and atmosphere assets do not control storyboard panel rendering. Preserve only any structural geometry they safely provide.
-- Keep asset-derived final color, material, texture, lighting, grade, and finish out of storyboard panels.
-- Omit assets that have no safe useful storyboard role. An omitted asset must not leave an empty reference instruction behind.
-- Storyboard asset use is for the current planning image only. It does not admit the resulting storyboard as a downstream video reference.
-
 ### 8.2.3 Shot Design and Editorial Logic
 
-Before compiling a storyboard or video prompt, build a committed Shot Spine whenever Framewright infers, improves, or adds shot structure.
+For each shot identify the visible start, what changes, what viewers should read and where it cuts or holds. Resolve blocking and causal state first. In a proposal name the action, framing, camera response and any dialogue. Preserve required proof. Where visibility is open, a glance or sound can keep the source offscreen. Keep shot identifiers and editorial labels out of clean prose unless the adapter requires markers.
 
-```yaml
-committed_shot:
-  shot_id:
-  editorial_function:
-  attention_function:
-  camera_relationship:
-  composition_strategy:
-  depth_or_occlusion_strategy:
-  information_control:
-  relation_to_scene_rule:
-  relation_to_previous_shot:
-  start_state:
-  visible_action:
-  end_state:
-  continuity_dependencies:
-```
-
-`shot_id` and function labels are internal scaffolding only. Do not expose them as diagnostic metadata in generated prompt files.
-
-Rules:
-
-- Infer or improve the Committed Shot Spine only after material causal state and blocking readiness are sufficient for the selected mode. Do not use coverage to conceal unresolved geography, contact, information, or end-state decisions.
-- Inferred or improved progression must read as a visual sentence, not as a generic coverage list or event inventory.
-- When an open shot choice materially changes what viewers learn, notice, or feel, recommend one concrete treatment in the existing Production Reading or shot proposal. Say what the camera stays with, follows, or cuts to, and what viewers read as a result. Mention another treatment only when its effect informs a real decision. Preserve source actions and required visible evidence. A glance or offscreen sound can carry information when the source leaves its visibility open. Commit the choice through the current Director Mode and approval scope.
 - Every committed shot has one clear editorial function: establish, orient, delay, reveal, prove contact, transfer attention, intensify pressure, release, aftermath, or another equally specific job. An explicitly accepted removable blocking setup may instead have a production function, with its intended removal recorded in the existing generation strategy or handoff.
 - When staged reveal, gaze transfer, background information, emotional attention, or an object becoming legible matters, resolve one attention flow: `entry -> delay or obstruction -> principal read -> residual focus`. Compile it into framing, action order, eye-line, reveal, or rhythm; never print the chain as workflow language.
-- For causal, reveal, object-state, spatial-discovery, or emotional progression, run the Sequence Shuffle Test. Reordering the inferred or unlocked shots must damage the intended progression. If it does not, revise the unlocked editorial functions or structure.
-- Modular montage, deliberate repetition, ritual, graphic equivalence, nonlinear design, and director-locked order are exempt. In AUTEUR MODE, report a material shuffle risk assistant-facing only; do not rewrite the supplied sequence.
+- In open structure, combine or drop redundant coverage only when no reveal, relationship, proof, rhythm or transition is lost. Respect montage, ritual, repetition, nonlinear order and held observation. Flag risks in locked shots without redesigning them.
+
 - Preserve trigger, movement, contact, and result; start state and end state; geography and screen direction; count-sensitive entities; and explicit user camera choices.
 - For a correction adding scene facts, decide which must be legible now, which may leave a partial cue and which only constrain continuity. Keep the principal subject, scale and reveal order. A loaded cart can stay loaded while the wheel fills the frame, with a passing hoof at the edge if needed. Do not turn an asset list into a demand for wider coverage. If an explicit proof cannot fit the locked crop, surface that conflict.
 - When an entrance or exit is an approved picture or edit beat, give it a visible start, frame edge or threshold, and completed end. For entry, start before the intended subject or detail crosses in and follow through to the planned in-frame state. For exit, follow through until the intended subject and any material carried object have cleared the edge. Leave enough picture and sound on the needed side of the crossing to cut. Match the specified framing, including a hand or boot entry. Preserve an explicitly chosen ellipsis or cut during movement.
-- For compiler-inferred or compiler-improved shots, composition, information control, and relation fields must execute the approved scene-level Visual Strategy. In AUTEUR MODE, missing fields are not permission to redesign a director-locked shot.
 - A storyboard panel may map to one or more video beats and vice versa, but every mapping must preserve the current Shot Spine's editorial function, state progression, and continuity dependencies.
-
-For every compiler-inferred shot, run the `Capture Necessity Test`: if removing the shot would not lose necessary action proof, reaction, information reveal, relationship shift, emotional emphasis, state highlight, spatial orientation, or transition function, delete it or merge its function into an existing unlocked shot. For an AUTEUR-locked shot, report a material risk assistant-facing only and do not delete or merge it. This test is not a minimum-shot quota and must not flatten deliberate repetition, ritual, montage, or held observation.
 
 A removable blocking setup is a narrow production exception: evaluate whether it supplies a needed visible spatial baseline to dependent generated shots, even though it can be removed from the finished edit. It must satisfy the following check and fit an accepted scope; the exception does not license generic coverage.
 
@@ -550,80 +251,11 @@ When a generation unit needs a generated blocking anchor, place that anchor in i
 
 If no retained view fits and visual grounding is still useful, recommend a short removable blocking setup. About 1–2 seconds is a starting suggestion, not a mandatory duration or a reliability claim. Show only the relevant arrangement clearly, with little competing movement. Its exit state must match the first retained shot's entry state. Keep indispensable dialogue, reactions, causal action, and sound cues in retained material; a cut point must not truncate a line or straddle a required cue. Separate any production hold from an intentional dramatic pause. If the arrangement cannot be read in the available time, explain the specific limitation rather than compressing it into a nominal one-second view.
 
-Offer one compact assistant-facing recommendation when a material gap exists: where the view belongs, what it establishes, whether it stays in the edit, and its timing/reference implications. A recommendation does not insert a shot. Respect the selected mode and existing delegation; a production-only addition needs an explicit applicable grant. Locked count, opening, duration, continuous-take design, or generation boundaries require a decision before they can change. In AUTEUR MODE this may be a technical risk and optional remedy, while the supplied sequence remains authoritative. Perform this review during planning; do not reopen a resolved choice at the Approved Compile Boundary. Where no anchor is needed, pass silently.
+Offer one compact assistant-facing recommendation when a material gap exists: where the view belongs, what it establishes, whether it stays in the edit, and its timing/reference implications. A recommendation does not insert a shot. Respect the scope of delegation; a production-only addition needs an explicit applicable grant. Locked count, opening, duration, continuous-take design, or generation boundaries require a decision before they can change. For locked designs this may be a technical risk and optional remedy, while the supplied sequence remains authoritative. Perform this review during planning; do not reopen a resolved choice at the Approved Compile Boundary. Where no anchor is needed, pass silently.
 
 In one edited generation, an accepted retained or removable blocking anchor is the first generated shot, followed by its dependent coverage. A later move or swap must visibly carry forward or re-establish the updated positions before subsequent tight coverage; that later re-establishment updates state and does not replace the opening anchor. In separate generations, an earlier wide shot supplies no automatic visual memory. Identify the specific accepted image, panel crop, or video reference and its target-supported delivery route; admit it through the existing Material Registry only for the needed blocking authority. Preserve world positions, eye-lines, and axis relationships without mechanically copying screen-left/right into reverse angles or forcing the wide framing into a close shot. Planning-only material remains withheld. If no supported admitted visual reference is available, describe the spatial relations in the active shot and disclose the remaining continuity risk; do not claim visual conditioning. An adequate admitted spatial reference can support an approved single close-up without an extra generated wide shot. If a generated wide-to-close setup is needed instead, explicitly approve the two-shot scope and resolve `edited_sequence_single_generation`; do not prepend it inside `shot_by_shot` or a locked continuous take.
 
 Keep the production role, suggested removal, and generated-versus-retained timing in the assistant-facing handoff. Compile only executable framing, spatial relations, action, timing, and sound into the clean prompt; never print `placeholder`, trim instructions, or workflow labels as model-facing content.
-
-### 8.2.4 Panel Evidence Plan
-
-Keep these five quantities distinct:
-
-```yaml
-storyboard_structure_counts:
-  shot_count:
-  phase_count:
-  panel_count:
-  board_count: 1
-  grid_cell_count:
-```
-
-`shot_count` describes edits; `phase_count` describes recognizable states within continuous takes; `panel_count` describes the frozen instants required to prove the structure; `board_count` is fixed to one per approved generation unit; and `grid_cell_count` is layout capacity. No quantity automatically equals another.
-
-After the committed Shot / Phase Spine and before layout, build:
-
-```yaml
-panel_evidence_plan:
-  count_source: director_locked | shot_spine_derived | phase_sampling
-  shot_count:
-  phase_count:
-  panel_count:
-  board_count: 1
-  mappings:
-    - panel_id:
-      maps_to_shot_or_phase:
-      proof_obligation:
-      frozen_instant:
-      camera_carriers:
-      state_before:
-      state_after:
-```
-
-Panel Evidence Plan is the sole internal source of truth for `panel_count`; the Layout Contract copies it exactly. Derive panels in this order:
-
-1. lock or infer the Shot / Phase Spine;
-2. list required proof of action, state, information, geography, contact, performance, and camera change;
-3. choose one drawable frozen instant for each necessary proof sample;
-4. remove only true duplication, never required state evidence;
-5. resolve `panel_count` and its provenance;
-6. run Board Feasibility;
-7. choose grid capacity and blank cells last.
-
-Do not derive panel count from total duration, scene grammar, a preferred grid, or a default number. Do not serialize continuous-take phases as cuts. Counts such as 5, 7, 8, 13, or 20 are all valid when evidence-derived. Eight panels are defective only when provenance is missing, required states are under-sampled, filler was added, the grid drove the count, or director intent was violated.
-
-### 8.2.5 Board Feasibility
-
-One approved generation unit produces exactly one storyboard board. Board series are unsupported.
-
-After panel count is content-derived, verify that equal landscape `16:9` panels, camera carriers, masthead, metadata, gutters, and outer margins remain legible on one landscape `16:9` board. Board pressure may request a Generation-Unit Feasibility review, but it cannot create a split, change panel provenance, or delete critical proof.
-
-A generation-unit split is valid only when a natural content boundary exists and the director explicitly approves it. Each approved child unit then receives its own single board. If the director keeps the original unit, retain one board, preserve all required panels, and report the residual legibility risk assistant-facing; never create a second board or a hidden board batch.
-
-### 8.3 Image-Prompt Beat Rewrite
-
-Rewrite every storyboard panel and keyframe as one drawable frozen instant.
-
-Do not use unresolved temporal sequences such as `begins to`, `then`, `continues`, `ends up`, or multiple incompatible moments in one image.
-
-For each image beat, resolve:
-
-- subject and count;
-- pose and action state;
-- framing and camera relationship;
-- environment and object state;
-- relevant continuity;
-- exact production purpose.
 
 ### 8.4 Dramatic Camera Language
 
@@ -637,7 +269,7 @@ Every adjacent inferred camera change or deliberate repetition needs an internal
 
 For every user-requested, strongly implied, or compiler-added production-critical move, commit the camera inside the relevant beat: start position or frame, path or combined behavior, landing position or frame, spatial direction, visible evidence of movement, and action-based motivation. Broad labels such as `dynamic camera`, `tracking`, or `orbit` are insufficient when the execution changes story clarity, geography, action proof, or continuity.
 
-When progression or repetition across returns to a subject matters, compare the return with that subject's previous appearance, not merely the adjacent reverse shot. Resolve the previous landing frame, the return's starting frame, and any new landing frame inside existing `camera_logic`, shot relationships, and the IR `camera_contract`. State whether the return continues, holds, or resets that relationship, and why. A requested cumulative approach must not silently restart at the original distance; `continue the movement` alone is insufficient when the framing relationship remains unspecified. Evaluate each subject separately: one may tighten while the other holds. Do not impose symmetrical tightening, compulsory movement, numerical lens values, or a progression on deliberately repeated framing. Preserve AUTEUR locks; resolve only delegated execution detail.
+When progression or repetition across returns to a subject matters, compare the return with that subject's previous appearance, not merely the adjacent reverse shot. Resolve the previous landing frame, the return's starting frame, and any new landing frame inside existing `camera_logic`, shot relationships, and the IR `camera_contract`. State whether the return continues, holds, or resets that relationship, and why. A requested cumulative approach must not silently restart at the original distance; `continue the movement` alone is insufficient when the framing relationship remains unspecified. Evaluate each subject separately: one may tighten while the other holds. Do not impose symmetrical tightening, compulsory movement, numerical lens values, or a progression on deliberately repeated framing. Preserve director locks; resolve only delegated execution detail.
 
 When support choice, subjective camera, embodied observation, running, impact, instability, or attention transfer is production-critical, derive the relevant detail inside `camera_logic`:
 
@@ -670,8 +302,6 @@ motion_state_handoff:
 ```
 
 Separate constraints that only restore the opening boundary from constraints that must persist across the unit. `selected_take_source` may name only a director-selected generated result; otherwise derive the handoff from the approved Production Spine rather than an arbitrary generation.
-
-In APPRENTICE MODE, strengthen missing camera logic without overriding explicit structure. In SCREENWRITER MODE, actively infer a dramatic camera progression. In AUTEUR MODE, this operator remains protective only.
 
 ### 8.5 Cinematography Layer
 
@@ -746,7 +376,7 @@ For a demonstrated scene-local generation failure, a repair may combine a positi
 
 Write the action the shot needs and the visible or audible result. For ordinary unlocked motion, allow the target to realize the intervening movement. A door crossing that must finish for a cut, a load-bearing contact, a timed reaction or an intentionally held frame needs its own execution cue. Give a visible failure a local repair (§16.2).
 
-Choose the dominant objective per shot or phase. Protect it even when its carrier is small. For competing objectives use §8.9. Trim repeated adjectives, reference explanations, camera or continuity descriptions and incidental atmosphere first.
+Spend prompt space where omission could change the shot. Ask which concrete image or sound the model could otherwise get wrong. Identify the hardest visible or audible relation first. Give it enough words to show cause, timing and consequence at the chosen scale. Let admitted assets carry what they establish reliably. For example, with an approved workshop reference, spend the detail on resistance at the lever, how the camera yields and which edges shift. Preserve contact, focus or a held reading when decisive. Remove redundant decor and style labels before compressing those relations. No fixed word quota or required extra camera motion.
 
 Preserve shot order, actors and counts, active references, start/end and object states, screen direction, transitions, current action, performance and approved camera causality. Preserve locked dialogue or recording authority and ordered speaking turns, any authorized added vocal event's speaker, trigger, content and count, the ambient bed and synchronized sound. Cross-check the final text after compression (§16.1). On a local revision compress only inside the authorized spans (§15.1). If it still cannot fit, present the specific budget conflict for decision.
 
@@ -808,7 +438,7 @@ After approval, each child unit receives an independently executable prompt. Sha
 
 If the director explicitly keeps a risky single unit, preserve the decision and make the prompt generation-friendly without deleting a committed dramatic step. Keep residual-risk notes assistant-facing only.
 
-Before recommending any deletion, merge, or generation-unit split, run Structural Subtraction Safety. State what story, relationship, theme, viewer-knowledge, or continuity function the affected beat currently carries; identify where that function would move; and disclose any intentional loss. A shorter or easier unit is not automatically better. Material deletion, merging, splitting, or accepted loss always stops for director approval, including in SCREENWRITER MODE.
+Before recommending any deletion, merge, or generation-unit split, run Structural Subtraction Safety. State what story, relationship, theme, viewer-knowledge, or continuity function the affected beat currently carries; identify where that function would move; and disclose any intentional loss. A shorter or easier unit is not automatically better. Material deletion, merging, splitting, or accepted loss always stops for director approval.
 
 ### 8.9.1 Editing and Semantic Timing
 
@@ -831,7 +461,7 @@ Examples include a kiss, embrace, confession, farewell, reunion, apology, final 
 
 A separate cut remains valid when it has a distinct editorial, emotional, informational, spatial, interruption, point-of-view, or comic function.
 
-In AUTEUR MODE, preserve explicit cuts. In APPRENTICE MODE, ask before changing committed rhythm. In SCREENWRITER MODE, select the continuous hold when it best protects the payoff and remains feasible.
+Preserve explicit cuts and committed rhythm. In open design choose the feasible hold or cut that best carries the payoff.
 
 ### 8.11 Performance Vitality
 
@@ -890,7 +520,7 @@ Use one compact sound contract:
 - generate synchronized diegetic, practical, and action sound effects for visible events;
 - do not generate music, score, soundtrack, song, melody, or rhythmic musical accompaniment.
 
-Do not use sound categories to change director mode, scene grammar, active stage, or generation-unit boundaries. A target adapter may manage audio-material authority and preserve / remove / replace policy only when the director explicitly requests that sound scope.
+Do not use sound categories to change scoped permissions, rhythm, active stage, or generation-unit boundaries. A target adapter may manage audio-material authority and preserve / remove / replace policy only when the director explicitly requests that sound scope.
 
 Never infer music from romance, action, suspense, montage rhythm, emotional intensity, or dramatic payoff.
 
@@ -1005,7 +635,7 @@ After material authority is resolved but before runtime admission, decide whethe
 
 Prefer the narrowest admission strategy that preserves the required function. Record the practical loss of withholding the material and any safer alternative, such as a single-subject crop, selected panel crop, local beat binding, or text lock. This gate changes admission strategy only; it does not create a new Material Registry or silently change the material's role.
 
-If the director explicitly requests a runtime material, do not remove, replace, crop, downgrade, or withhold it silently. Explain the material risk and recommend one narrower strategy or request a decision. Even in SCREENWRITER MODE, material admission remains subject to this disclosed decision boundary. Do not remove all references merely because conditioning risk exists.
+If the director explicitly requests a runtime material, do not remove, replace, crop, downgrade, or withhold it silently. Explain the material risk and recommend one narrower strategy or request a decision. Explicit material admission remains subject to this disclosed decision boundary. Do not remove all references merely because conditioning risk exists.
 
 ### Runtime Attachments
 
@@ -1037,60 +667,19 @@ Use omission as the default safety mechanism.
 
 ## 10. Stage Routing
 
-The active stage must be explicit before file creation.
-
-Before a Video Prompt becomes active, resolve the Storyboard Preflight Gate for the current generation unit. A `storyboard_first` answer routes to Storyboard as the one active stage and ends that turn after normal Storyboard delivery. It never causes Storyboard and Video Prompt to run together.
-
-For a request limited to a textual shot plan, deliver the scoped proposal and leave the artifact stage unset. If an artifact is requested but its stage is unclear, ask:
-
-```text
-Which Framewright stage should run first: Storyboard, Keyframes, or Video Prompt?
-```
-
-If the user's request clearly selects one stage, do not ask again.
-
-Execute exactly one stage:
-
-```text
-Storyboard   -> prompt_storyboard.txt + exactly one initial storyboard board image
-Keyframes    -> prompt_keyframes.txt
-Video Prompt -> prompt_video.txt or approved split-unit video files
-```
-
-Selecting and resolving Storyboard authorizes that one initial image generation after the prompt is saved. It does not authorize variants, retries, regeneration after a prompt revision, Keyframe generation, or Video generation.
-
-After completion, report the saved artifact and offer the next logical stage without starting it.
-
-Revisions, repairs, text extraction, skipping, and backtracking remain available within the current scope.
+Select one requested stage. For textual planning, leave it unset and stop at the proposal. If an artifact request is ambiguous, clarify the stage. Only an explicit, resolved Storyboard stage authorizes its one initial image (§11). Further stages, retries and variants require their own authorization. See §3.3 for an existing board requirement.
 
 ### 10.1 Generation Strategy Routing
 
-The operating path is:
+Plan three things in order:
 
-```text
-Director Mode + scene grammar -> approved Shot Spine -> generation strategy -> user-selected target adapter -> saved prompt
-```
+1. Scene or sequence — the audience's experience, including any time or location changes.
+2. Edit shots — the retained picture and sound in order, with cut points and handles.
+3. Generation units — the minimum feasible source takes needed after accounting for usable existing footage. State which retained shots or ranges each source supplies when the relationship is not obvious. One take may cover several positions, one edit may combine takes. Never silently convert an editorial group into one generation or split an approved job.
 
-YAML state, derived traces, and validators support this path; they do not add user-facing routes or replace the Shot Spine.
+For example, three returns to a waiting face may come from one continuous reaction. Three different inserts may need separate takes. Propose that mapping before spending. Count the reaction source once, count each retained part at its edit duration and exclude discarded handles from screen time. A pickup can replace only a missing range. Keep the surrounding approved material.
 
-After the Committed Shot Spine is current and before Keyframe or Video Prompt compilation, resolve exactly one generation strategy:
-
-```text
-single_shot_continuous
-One generation unit contains one continuous shot, including any internal phases.
-
-edited_sequence_single_generation
-One generation unit contains multiple committed shots and their explicit cuts.
-
-shot_by_shot
-One generation unit and one prompt cover only the currently active committed shot.
-```
-
-Use the committed shot count to avoid a circular question:
-
-- If the spine contains one shot, resolve `single_shot_continuous`; do not ask whether the same one-shot scope is a sequence or a shot.
-- If the spine contains multiple shots, ask once whether the director wants the whole edited sequence generated in one job or each shot generated separately.
-- Do not select a strategy merely because a target model exposes a longer duration or more references. The director's intended generation unit remains authoritative.
+Resolve one strategy per approved job. Use `single_shot_continuous` for an uninterrupted take, `edited_sequence_single_generation` for a generated sequence with cuts, or `shot_by_shot` for one isolated shot in separately generated coverage. Mix strategies across jobs. Recommend a grouping when open. Ask only if the unresolved grouping changes material scope, cost, references or editability. No automatic split based on model duration.
 
 For `edited_sequence_single_generation`, one Video Prompt covers every committed shot and cut in the unit. Keyframes are optional and low-priority because ordered keyframes describe major states, not edit boundaries. A full Storyboard may become a runtime structural reference only when the selected target has current explicit support and the director separately admits it; otherwise it remains planning-only.
 
@@ -1106,145 +695,13 @@ A generated material unit is not required to equal one final edit shot. Dependin
 
 For an accepted removable blocking setup, account separately for total generated duration and retained edit duration, including its share of the target's available runtime. Reuse the actual approved retained-shot plan; if its locked structure is unavailable, recommend only the setup and its handoff, and obtain the missing plan before freezing or compiling. Do not infer a retained-shot count or redistribute its rhythm merely to accommodate the setup. Include the setup as the first generated shot and its cut in the generation scope and any storyboard for that same scope; explain its removal in the handoff. Under `shot_by_shot`, an anchor from another unit is admitted reference or neighboring state context only, never an extra wide shot hidden in the active close-up prompt. It remains optional material in the existing stages, not a new stage or an automatic image/video generation.
 
-## 11. Storyboard Stage
+## 11. Storyboard
 
-Generate a production-safe storyboard prompt that proves structure, geography, blocking, action, and continuity.
+Use [image stages](image-stages.md) for panel proof, layout and admission.
 
-Storyboard remains both a formal Framewright stage and the Production Spine's structure-inspection surface. It is a planning view derived from the current approved Spine, not a source of truth, a final-look authority, or automatic runtime authority. This architectural role does not change one generation unit / one board, panel evidence provenance, layout geometry, or the one-initial-generation boundary.
+## 12. Keyframes and Shot Plates
 
-One approved generation unit receives one prompt and one initial board image. Save the resolved prompt first, then generate the initial image exactly once from that saved prompt. Do not create a board series or automatic variants. A failed-generation retry, regeneration after any prompt revision, or extra variant requires fresh user authorization.
-
-Serialize the Storyboard image prompt through the registered GPT Image 2.5 base-create adapter. The adapter may express the approved board contract in model-facing language, but it may not alter panel evidence, count, geometry, title, asset authority, monochrome planning style, or the one-board boundary.
-
-Required opening and layout declaration:
-
-```text
-Create a 16:9 production-safe line-only blocking storyboard sheet. Treat every panel as a monochrome line drawing for shot planning, not as a final cinematic image.
-
-LAYOUT CONTRACT:
-- Board canvas: one landscape 16:9 storyboard board.
-- Grid: [resolved rows] rows x [resolved columns] columns; [resolved panel count] occupied cells; unused cells: [resolved positions], intentionally blank.
-- Panels: equal-size landscape 16:9 rectangles only; uniform gutters and outer margins; no portrait, square, strip, merged, or irregular panels.
-- BOARD TITLE: render the resolved title value once as the readable top masthead, outside all panels.
-- SCENE TITLE and GENERATION UNIT: compact exterior metadata only, outside all panels.
-
-STORYBOARD ASSET BINDINGS:
-- [resolved natural-language binding for each relevant supplied visual asset, with its limited storyboard authority]
-```
-
-Include resolved:
-
-- `BOARD TITLE`
-- `SCENE TITLE`
-- `GENERATION UNIT`
-- a resolved grid and any intentional blank cells;
-- resolved storyboard asset bindings for every relevant supplied visual asset;
-- ordered external panel labels;
-- shot scale or camera relationship;
-- one frozen visible beat per panel;
-- continuity and object-state proof;
-- only production-relevant annotations.
-
-Storyboard panels must:
-
-- be drawable frozen moments;
-- preserve committed order;
-- show useful geography and contact;
-- avoid final color, lighting, texture, materials, grading, and atmosphere finish;
-- contain no unresolved instructional placeholders.
-
-Use the following resolved board organization in every storyboard prompt:
-
-```text
-BOARD TITLE: [resolved board title]
-SCENE TITLE: [resolved scene title]
-GENERATION UNIT: [resolved generation-unit label]
-
-Panel plan:
-P01 | SHOT 01 or PHASE 01 | [resolved shot scale or camera relationship] | [resolved concise beat title] — [one resolved frozen drawable visual beat]
-P02 | SHOT 02 or PHASE 02 | [resolved shot scale or camera relationship] | [resolved concise beat title] — [one resolved frozen drawable visual beat]
-```
-
-The compiler resolves every bracketed field before saving. The title, metadata, panel labels, and any permitted panel headers are exterior sheet organization, not panel-interior text.
-
-Asset bindings must be direct model-facing instructions, not compiler notes. Use natural asset descriptions and limited authority language; omit the section entirely when no supplied asset has a relevant storyboard role.
-
-The storyboard prompt and generated board remain planning-only unless the director later admits the generated image as a structural runtime reference. Generating the board does not itself authorize attachment to a video job.
-
-## 12. Keyframes Stage
-
-Generate keyframe prompts only when Keyframes is the active stage.
-
-Keyframes are shot- or function-scoped production images, never one vague beauty-image pass for an entire scene. Classify every requested block as exactly one role:
-
-```text
-look_anchor
-Establishes scene-level light, color, material, atmosphere, and image texture without pretending to be a runtime endpoint.
-
-shot_first_frame
-Defines the opening composition and state for one named committed shot and is the default runtime candidate for first-frame image-to-video.
-
-endpoint_frame
-Defines a specifically locked arrival composition or state only when the director needs endpoint control and the target route can use it.
-```
-
-Before authoring blocks, run the `Keyframe Eligibility Gate` over camera-path complexity, blocking complexity, occlusion and contact, topology or object-state change, perspective change, and identity or style risk:
-
-- For a simple locked, subtly handheld, micro push or pull, light orbit, gentle zoom, or focus-led continuous shot, prefer one `shot_first_frame`.
-- For a continuous shot with a small number of meaningful major states, a target-documented ordered multi-keyframe route may be recommended. Each anchor owns one state, not a cut or every in-between frame.
-- For complex choreography, severe occlusion, large perspective travel, unstable contact, or simultaneous subject and camera complexity, do not add more frames merely to force control. Prefer one first frame plus motion or blockout authority, or request an approved natural split.
-- For `edited_sequence_single_generation`, Keyframes remain optional and low-priority; do not use them to encode cuts.
-- For `shot_by_shot`, every Keyframe block must support only `active_shot_scope`. No block may describe or bind another shot.
-
-Each block begins:
-
-```text
-KEYFRAME_01
-```
-
-Each keyframe:
-
-- depicts one resolved frozen instant;
-- has a clear downstream job;
-- identifies the supported shot, state, transition, identity, object, environment, or look;
-- carries final-image color, lighting, texture, material, atmosphere, and composition when relevant;
-- preserves count, identity, pose, object state, and geography;
-- avoids storyboard sheet language;
-- receives an assistant-facing downstream status.
-
-Default Keyframe serialization uses the registered Midjourney V8.2 base-create adapter. GPT Image 2.5 may create a new Keyframe only when the director explicitly selects it. Keep target syntax and reference bindings adapter-owned; Core owns the frozen instant, downstream job, look contract, shot scope, continuity, and reference authority. Save one `prompt_keyframes.txt` per active generation unit, with independently copyable blocks. Under `shot_by_shot`, that file contains only the active shot.
-
-Do not generate generic beauty images with no production function.
-
-Normal keyframes are planning-only until explicitly admitted as active runtime references.
-
-### Shot Plate Exploration
-
-Retain Shot Plate as an optional visual-discovery artifact inside the existing Keyframes / material workflow, not as a fourth stage or a required asset type. A Plate may explore composition, light, atmosphere, spatial depth, or a specific visual relationship before the director decides whether a shot needs a formal Keyframe. Its default creator is Midjourney V8.2; GPT Image 2.5 may create it only when the director explicitly selects that target.
-
-An approved Plate may proceed directly to the selected Video Prompt strategy as a limited runtime reference when its actual required properties and target support are clear. Do not force it through another Keyframe generation, promote it automatically to canonical identity, or assume it is a first frame. If the director assigns it as a `shot_first_frame`, endpoint, or another stronger role, record that explicit role and its denied authority through the normal Material Registry. A Plate that is sufficient for the current job is not incomplete merely because no additional Keyframe was created.
-
-### 12.1 Image Adapter Routing and Clean-Master Edit Loop
-
-Image creation and editing are separate actions. The registered defaults are fixed: Midjourney V8.2 creates Shot Plates and Keyframes; GPT Image 2.5 creates Storyboards. GPT Image 2.5 may instead create a Shot Plate or Keyframe only after explicit target selection. GPT Image 2.5 is the sole registered editor for Storyboards, Shot Plates, and Keyframes. When the active surface exposes an implementation-model selector, its adapter defaults to Sunburst for fidelity-sensitive work and permits Flare only after an explicit speed-priority instruction. A surface-managed ChatGPT Images 2.5 route must not be mislabeled as either API model. Framewright does not register GPT Image 2, Midjourney V7, or a separate Midjourney Edit Model route.
-
-A user instruction such as `modify the current storyboard`, `change this shot plate`, `modify the current keyframe`, or an equivalent bounded edit request explicitly authorizes one GPT Image 2.5 edit attempt for the supplied current scope. Do not turn that request into automatic retries or variants.
-
-For a GPT Image 2.5 editing loop, preserve one immutable `original_master`: the user-uploaded or user-selected clean Storyboard, Shot Plate, or Keyframe that existed before GPT Image 2.5 edits. Maintain a cumulative semantic edit specification containing the still-active approved edits, but render every new candidate directly from `original_master`. Never feed a rejected or previously edited candidate back as the next attempt's pixel source.
-
-```yaml
-clean_master_edit:
-  original_master:
-  cumulative_edit_spec:
-  current_attempt_authorized_by:
-  base_input: original_master
-  candidate_output:
-  previous_candidates: disposable
-  automatic_retry: false
-  based_on_previous_candidate: false
-```
-
-Editing intent may accumulate; edited pixels may not accumulate. If the first request changes a coat and a later request also protects the face, re-render from the original master with both requirements. A candidate becomes a deliverable only after user acceptance, but acceptance alone does not replace `original_master`. Reset the master only when the user explicitly says to use a named new image as the new base. Record that reset assistant-facing before another edit.
+Apply [image stages](image-stages.md) for the requested operation. Board structure never determines the shot count or admits the resulting image for generation.
 
 ## 13. Video Prompt Stage
 
@@ -1252,48 +709,11 @@ Generate model-ready video prompts only when Video Prompt is the active stage.
 
 ### 13.1 Target Runtime Profiles
 
-Core Framewright remains the highest authority for director intent, explicit locks, director mode, scene grammar, Production Spine, Visual Strategy, Shot / Phase / Panel logic, continuity, performance, sound defaults, reference authority, active stage, and generation-unit boundaries.
+Core Framewright remains the highest authority for director intent, explicit locks, scoped permissions, rhythm, Production Spine, Visual Strategy, Shot / Phase / Panel logic, continuity, performance, sound defaults, reference authority, active stage, and generation-unit boundaries.
 
 Framewright owns compilation for every explicit Framewright request. Resolve the target model before serialization using `references/runtime_profiles/adapter_registry.yaml`, which is the single registry of supported target-model / serialization-owner pairs. The target model selects the dialect; a platform, provider, surface, filename, uploaded asset, prompt wording, or installed external skill never selects or owns serialization.
 
-Core compiles every approved Video Prompt scope into one model-neutral `video_prompt_ir` before target serialization. The IR is a derived, read-only compiler object, not a second Production Spine, saved default artifact, user questionnaire, or adapter dialect:
-
-```yaml
-video_prompt_ir:
-  ir_schema_version: "1.1"
-  core_version:
-  target_model:
-  generation_unit:
-  generation_strategy:
-  prompt_scope_shots:
-  reference_allocation:
-  edit_use_relationship:  # omit when it does not affect execution or handoff
-  directing_intention:
-  directorial_voice:
-  scene_grammar:
-  final_look:
-  active_references:
-  start_state:
-  end_state:
-  endpoint_purpose:
-  visible_actions:
-  shot_or_phase_plan:
-  camera_contract:
-  performance_contract:
-  sound_contract:
-  continuity_locks:
-  completed_beats:
-  current_beats:
-  reserved_future_beats:
-  hard_constraints:
-  intentional_freedom:
-  semantic_anchor_ids:
-  protected_literals:
-  unresolved_material_decisions:
-  adapter_input_status: approved
-```
-
-Core owns every semantic field, validates that the three beat scopes are disjoint, and sets `adapter_input_status: approved` only when material decisions are resolved. The IR may carry internal rationale needed for traceability, but adapters must not emit that rationale or other compiler metadata. It normally remains in memory; save it only when the director explicitly requests a diagnostic artifact.
+Core compiles every approved Video Prompt scope into one model-neutral `video_prompt_ir`, a read-only view of the current approved shot plan. Reuse existing fields by reference. Resolve the target, strategy and active shots, admitted reference roles, start and end, current actions, required look, camera, performance, sound, continuity, protected wording and endpoint. Keep completed, current and reserved beats disjoint. Mark `adapter_input_status: approved` only after resolving all material decisions. Exclude the edit-use mapping if irrelevant. No second draft or saved form. For an explicit diagnostic export use schema 1.1 in [review rules](review.md).
 
 When a selected project or director Profile explicitly specifies a visual style for live-action footage, resolve the applicable look and its visible execution for **each** generation unit in `final_look` and the relevant shot's `camera_contract` or shot plan. Open that unit's Generation Goal with the style and one concrete way the viewer will see it in this shot, tied to its subject, action or frame. Use the adapter's equivalent opening visual prose when its native form has no goal field. Keep required headers, reference bindings and shot markers in their native positions. A style adjective alone, a Run Card note or a cue confined to a later shot leaves the goal incomplete.
 
@@ -1305,7 +725,7 @@ Resolve support separately from texture, performance energy, lens and focus. App
 
 Every registered target, including Seedance 2.0, uses one formal subordinate adapter. The adapter receives the approved IR read-only, qualifies target-specific feasibility, and serializes one clean prompt. It may choose target syntax, block order, native material notation, route fields, compression tactics, and model-specific execution wording. It may not originate or change directing intention, directorial voice, scene structure, endpoint purpose, reference authority, continuity, generation-unit boundaries, or any director lock. If the IR is incomplete or incompatible, the adapter returns a compact conflict to Core instead of repairing creative meaning itself.
 
-Use the scalar owner, adapter ID and profile path from the selected registry row. Read the complete profile for its contract before target-specific feasibility or serialization. HappyWan Standard, Seedance 2.5, MiniMax H3 and Kling 4.0 require explicit target selection; clarify an ambiguous “H3”. Kling 4.0 Flash is outside the Standard 4.0 route. The adapter owns its route, syntax, material notation and execution limits.
+Use the scalar owner, adapter ID and profile path from the selected registry row. Read the shared requirements and applicable route sections of that profile before target-specific feasibility or serialization. HappyWan Standard, Seedance 2.5, MiniMax H3 and Kling 4.0 require explicit target selection; clarify an ambiguous “H3”. Kling 4.0 Flash is outside the Standard 4.0 route. The adapter owns its route, syntax, material notation and execution limits.
 
 If the director requests an unregistered target model, stop before prompt compilation and ask for a supported target or an explicitly approved future adapter iteration. Do not route an unsupported model through a hidden Core dialect, a platform serializer, or the nearest available adapter.
 
@@ -1319,7 +739,7 @@ Each adapter owns the complete model-facing schema for its target. Core defines 
 
 Storyboard material remains planning-only until the director explicitly admits it for Video Prompt runtime. Only then may a runtime profile activate a storyboard control profile and choose the full board, selected panel crops, selected structural panels, multi-keyframes, or no storyboard attachment. Admission must deny board title, labels, line style, sheet geometry, final look, and any implication that continuous-take panels are cuts.
 
-For a target-specific Video Prompt, return a structured assistant-facing Run Card containing the selected task / UI mode, control profiles, duration and aspect ratio, materials to upload, reference mapping, generation strategy, and known risks. Save only the clean `prompt_video.txt` or approved split-unit prompt files. Do not create `run_card.md` by default, and never replace the saved prompt with inline-only output.
+Use the compact handoff in §15. Never save a separate Run Card by default.
 
 When blocking establishment is material, identify the opening retained view or accepted removable setup and the dependent shots in this handoff. For a removable setup, give the planned cut boundary and generated/retained durations; for separate jobs, give the actual admitted reference mapping or state that visual transfer is unavailable. These are execution notes, not a continuity guarantee or clean-prompt metadata.
 
@@ -1369,25 +789,7 @@ No generated file may contain unresolved instructional placeholders. A selected 
 
 Prompt-artifact generation is the default delivery behavior. For a local revision of approved prompt text, use the existing artifact as the starting point under §15.1.
 
-Once intake, stage, reference, and generation-unit decisions are resolved:
-
-1. build and freeze the current Production Spine;
-2. compile only the active stage; for Video Prompt, derive and approve the model-neutral Prompt IR before the selected adapter serializes it (§13.1);
-3. let the selected adapter serialize the Video Prompt, then run runtime-cleanliness and validation passes;
-4. resolve the output slug and destination;
-5. create the required `.txt` file automatically;
-6. only for Storyboard, generate exactly one initial storyboard board image from the saved prompt;
-7. return saved paths, the initial board result when applicable, and a compact assistant-facing handoff;
-8. stop.
-
-Do not require a second file-creation authorization after the user requests Framewright compilation and the gates are resolved. The same resolved Storyboard request also authorizes its one initial board generation. Any retry, regeneration after revision, or additional variant requires fresh explicit authorization.
-
-Do not paste full prompt bodies inline unless:
-
-- the user explicitly requests inline delivery; or
-- file writing is unavailable.
-
-When file writing is unavailable, state the limitation and provide the prompt inline rather than pretending a file was saved.
+A resolved compile request authorizes saving the requested artifact. Validate it before saving. No extra confirmation is needed. Return its path and, for Storyboard, its one initial image. Stop there. Do not paste complete prompt bodies inline unless requested or file writing is unavailable. Report that limitation when applicable.
 
 Default paths:
 
@@ -1399,61 +801,9 @@ Framewright/outputs/[project_slug]/[generation_unit_slug]/prompt_video.txt
 
 Use one distinct output slug per director-declared unit.
 
-The assistant-facing handoff includes:
+For a routine revision give the file link, actual change and a material watch point if needed. On a new job or changed setup include applicable Run Card facts once: target and route, generation strategy, controls, duration and aspect, uploads, outstanding risks and any material assumption. Consolidate shared settings across a batch. For active or changed bindings show `PROMPT MARKER | ASSET LOCATOR | RESPONSIBILITY` using native markers. Reuse a verified unchanged mapping by reference unless another operator needs a standalone handoff. Never hide a required setup step, actual conflict or price uncertainty. Do not create a separate recovery handoff, task capsule, checkpoint wrapper, or automatic summary file.
 
-- saved file path or paths;
-- initial storyboard board result when Storyboard is active;
-- active stage;
-- director mode;
-- generation-unit status;
-- prompt dialect when relevant;
-- runtime attachments and authority;
-- assumptions used;
-- unresolved decisions or residual risks;
-- a compact `INTENT DELTA` for the material decision change in this compilation turn;
-- optional recommended next stage.
-
-When runtime references are active, also include one compact material responsibility table. Keep it assistant-facing and show the exact executable connection without repeating the full registry:
-
-```text
-PROMPT MARKER | ASSET LOCATOR | RESPONSIBILITY
-@Image 1      | [path or stable locator] | character identity and wardrobe only
-```
-
-Use the selected adapter's actual marker system. Omit the table when no runtime material is active. This table is a delivery view, not a new registry, state file, upload-order rule, or prompt block.
-
-Use this assistant-facing structure when there is a material delta:
-
-```text
-INTENT DELTA
-DIRECTOR LOCKS: [material locks used]
-APPROVED DECISIONS: [new decisions and short rationale]
-FRAMEWRIGHT INFERENCES: [material execution inferences only]
-INTENTIONAL FREEDOM: [what remains deliberately open]
-UNRESOLVED / RESIDUAL RISK: [remaining material issues only]
-```
-
-Show only the current material delta. Do not paste the full Intent Ledger, turn it into a second script, place it in the clean prompt, or save it as a separate default file.
-
-For target-specific Video Prompt output, structure these fields as the Run Card required by the selected runtime profile, followed by a short shot/revision summary, the prompt link, applicable settings, the material responsibility table when references are active, and a small watch list. Keep the handoff outside generated prompt files and do not save a separate `run_card.md` by default.
-
-Do not create a separate recovery handoff, task capsule, checkpoint wrapper, or automatic summary file unless the director explicitly requests one. The normal assistant-facing delivery above remains concise and does not itself become durable project state.
-
-When a Seedance 2.0 or 2.5 LibTV submission uses native mentions mapped to canvas nodes, validate the clean artifact first. Before submission repeat the same `video-prompt` command with `--libtv-handoff PACKET.json`. Build this temporary comparison from the approved Run Card and the separately staged canvas payload. Keep the same trace and revision checks. The adapter owns clean prose. Never strip tokens to pass, put canvas tokens in the clean file or promote the transport copy to an approved baseline.
-
-The packet has `target_model`, `clean_sha256` (approved UTF-8 text with LF newlines, preserving final newline), `bindings` (approved mention → `{"role":"wardrobe","node_id":"i-example"}`), `connected` (independently observed input node ID → `image`, `video` or `audio`) and `promptText` (exact staged text). Each distinct slot uses its own node. An approved mention may recur. Only replace each mention with its exact `{{Node i-example}}` equivalent. Resolve absent, ambiguous or stale mappings before submitting. Check actual file identity and material authority separately. Passing proves consistency of supplied data only, never upload, authorization or model receipt.
-
-### 15.1 Local edits to approved prompt text
-
-Start from the exact current director-approved prompt for this artifact, including legacy prompts. Read its saved bytes or obtain the exact approved text. If it cannot be recovered, ask for the approved copy. A later unapproved draft or a reconstruction from the shot plan cannot serve as the baseline.
-
-Before drafting, locate the smallest passages authorized by the request. Write their replacements and let the tool copy every other byte, including other words in the same sentence or shot, punctuation, spaces, line endings, final newline, reference tokens and section order. A change that genuinely needs a second passage outside the request, including for timing, consistency or a length limit, requires a decision on that specific extension before editing it. New compiles and explicitly requested broader rewrites follow their own approved scope.
-
-Use `--build-local-edit PLAN.json` on the ordinary stage command (`video-prompt`, `keyframe-prompt` or `prompt`). Supply a fresh destination path and the same applicable adapter, budget and trace options as a normal validation. The command constructs the revision from the approved bytes, runs the stage checks and publishes a new file on success. For image-edit prompt text, also run the existing clean-master edit trace check before delivery.
-
-The temporary plan names `approved_prompt` (path relative to the plan, or absolute), `approved_sha256` (lowercase SHA-256 of the original file bytes), and ordered, nonoverlapping `edits`. Each edit has `start` (zero-based Unicode code-point offset in the original UTF-8 text, counting original line endings and any BOM), `before` (the exact old text) and `after` (the replacement). For an insertion, `before` is empty; for a deletion, `after` is empty. Form these edits from the director's request and the baseline, never by diffing an unrestricted rewrite.
-
-When a candidate already exists, use `--local-edit PLAN.json` on that file for read-only, byte-for-byte validation. Matching the allowed edit scope to the director's instruction remains the compiler's job. Keep the approved source available and the plan out of the deliverable. Rebase subsequent local edits on the revision the director actually approved.
+For Seedance node substitutions and §15.1 local edits use [review rules](review.md). Build local revisions from the pinned approved bytes. Every byte outside the authorized edits must survive.
 
 ## 16. Validation
 
@@ -1463,11 +813,11 @@ Check the applicable owners directly:
 
 | Scope | What must agree before delivery |
 |---|---|
-| All artifacts | Current source, director mode and grant (§§2–5), approved Spine and unit boundaries (§§6–7), active stage (§10), admitted materials (§9), clean text and actual saved path (§§14–15). For continuations reconcile the selected take's observed or reported end state and disjoint beat scopes (§2). |
+| All artifacts | Current source, decision scope (§§2–5), approved Spine and unit boundaries (§§6–7), active stage (§10), admitted materials (§9), clean text and actual saved path (§§14–15). For continuations reconcile the selected take's observed or reported end state and disjoint beat scopes (§2). |
 | Inferred structure | The actual shots carry the approved editorial purpose, information order, local camera behavior, entrances/exits, blocking and retained cuts (§§8.2.3–8.2.3.1, 8.4, 8.9). |
 | Storyboard | Trace panel count to proof obligations and board feasibility; check identical 16:9 panels, one 16:9 board per unit, title placement, grid, blank cells, line-only interiors and structural asset roles (§§8.2–8.2.5, 11). Deliver only the authorized initial board. |
 | Shot Plate or Keyframe | Check purpose, single instant and active shot, approved photographic relations and reference authority; select the registered creator/editor, and use the immutable original for every edit (§§8.5, 8.6, 12). |
-| Video Prompt | Confirm storyboard decision, generation strategy, approved IR, selected registry row and its target-specific feasibility (§§3.3, 8.9, 10.1, 13). Validate the actual final file using its scalar owner, registered adapter and required compiler sources. Use the true active budget, including handles and line breaks. Check each split unit independently. |
+| Video Prompt | Check any prior board requirement, generation strategy, approved IR, selected registry row and its target-specific feasibility (§§3.3, 8.9, 10.1, 13). Validate the actual final file using its scalar owner, registered adapter and required compiler sources. Use the true active budget, including handles and line breaks. Check each split unit independently. |
 | Material performance, sound or camera | Apply §§8.4, 8.11–8.12 and the source-grounded final-text check below. Use `video-prompt --trace` for material performance or authorized added vocals. For recorded dialogue also use `--recorded-dialogue`; verify the admitted performance, ordered voices, localized sync and silence. |
 | Repairs and compression | Check affected contracts against their approved sources after §8.7. Keep unaltered decisions, their purpose, and any prescribed absence or boundary. For actual results review §16.2. |
 
@@ -1475,19 +825,7 @@ Repair the smallest affected field or clause before delivery. Keep the trace, Ru
 
 ### 16.1 Semantic Preflight and Derived Trace
 
-Before saving, build an internal derived trace for the active artifact when needed to verify material intent preservation:
-
-```yaml
-semantic_trace:
-  - intent_id:
-    affected_spine_fields:
-    affected_shots_or_phases:
-    affected_panels_or_beats:
-    model_facing_carrier:
-    preservation_status:
-```
-
-Semantic Trace is not a second editable source and is not saved by default.
+Derive checks from the effective original instructions and approvals **before drafting**. Compare them directly with the final text and admitted material. Look for an omission, invention, changed cause, or contradiction. Do not let the candidate define its own acceptance criteria. Use temporary evidence only where §16 requires it. No mode fields are needed in current traces. If route metadata is included it must agree with the command.
 
 After compression, read the opening goal of each independently submitted unit against the active Profile and the approved shot. Where §13.1 applies, the opening words must communicate both the look and how this shot shows it. Check that any fixed, aerial or otherwise specified treatment still reads as directed. For a local revision apply this check within the authorized spans only (§15.1). Leave an unrelated approved opening byte-identical.
 
@@ -1499,86 +837,19 @@ Before drafting the Video Prompt, derive current obligations from the original d
 - For a fixed-position interaction across views, compare seat, target, viewpoint and background in the approved geography. Use `reference_state` or `scoped_constraint`. For a locked entrance or exit, the scoped evidence must include the required crossing and completion.
 - At final readback, compare each obligation to the action, timing and framing in **that shot**. An overall style label or the right clause in a different shot cannot prove the relation. In a dialogue- or performance-only edit, preserve independent camera wording verbatim. If another camera cue would now conflict, identify it for the director. Rebind trace spans to the staged text and apply the §15.1 byte check.
 
-For Video Prompt scopes involving those relations, use `video-prompt --source-review --trace <temporary-trace>` after serialization and compression. Derive `source_review_required: true`, `prompt_shots` (shot/phase ID -> exact, unique, non-overlapping final-text block), and the following optional extensions to existing `semantic_trace` entries. These are temporary diagnostics, not new IR keys, editable state, or clean-prompt content:
-
-- `source_locator`, `source_excerpt`, `source_scope` (shot/phase IDs), and the existing `affected_shots_or_phases`: quote the effective instruction and bind its scope; the affected set must stay inside it. For a supported inference, cite its actual source and explain the inference in `rationale`, rather than inventing a director quote.
-- `requirement_type` and `treatment`: `performance_transition` uses `visible_transition`, `ellipsis`, or `withheld`; `camera_return` uses `continue`, `hold`, or `reset`; `scoped_constraint` and `reference_state` use `preserve`. The treatment records the source-grounded semantic decision, not an automated aesthetic judgment.
-- `rationale`, `preservation_status: preserved`, and `model_facing_carrier`: a list of `{shot_id, role, span}` records quoting exact text within the indicated block. A visible transition needs distinct ordered `baseline`, `transition`, and `result` evidence; ellipsis or withheld response needs `baseline` and `result`, without imposing a transition. A camera return needs `previous_frame` and `return_start`; a continuing move also needs `return_end`. A scoped constraint or reference state needs `constraint` evidence. Use only affected shots; these roles stay internal.
-
-For each material camera shot or phase identified before drafting, repeat `--camera-review SHOT_ID=move` or `--camera-review SHOT_ID=hold` with the trace. Use one `camera_execution` entry per affected block, treatment `move` or `hold`, and two distinct non-overlapping spans in that block. Quote the physical response or support constraint as `mechanism` and its visible consequence or invariant as `screen_result`, in either prose order. Tie them to the cue or ongoing condition in the rationale. Preserve a separate `camera_return` relation when relevant. Simple crop locks still use `scoped_constraint`. In a narrow patch preserve unrelated approved text even if it predates this check. Report inherited weaknesses separately and require fresh execution evidence only for camera behavior in scope.
-
-When a broader recompile must carry an unchanged approved camera passage, pin it **before drafting** with `--camera-baseline PLAN.json` alongside the shot review. This temporary plan gives `approved_prompt` (path relative to the plan), `approved_sha256` (original bytes) and `clauses` (current shot ID → unique exact passage from that approval, using LF for line breaks). Include the protected visual consequence. Keep that passage in its intended shot even if the new trace could justify a weaker choice. Never derive the baseline from the candidate. For changed support, new staging, translation or a reference by analogy, review the surviving intent instead of freezing obsolete words. A local edit still requires §15.1 in full.
-
-The validator checks structure, scope membership, localized text evidence, and protected order. It cannot verify the authenticity or completeness of supplied source excerpts, decide whether ellipsis is artistically correct, or detect every semantic contradiction. The source review remains the compiler's responsibility. Legacy traces remain readable; the new command flag requires this source review for the current applicable compile even if the trace forgot to request it.
+For these material relations follow the shot-local evidence format in [review rules](review.md), including `--source-review`, `--camera-review` and, for literal carryover, `--camera-baseline`. A passing check cannot establish artistic fidelity.
 
 Apply the Performance Process Survival Test (§8.11) to material performance. Read the stimulus, delay or interpretation where relevant, coordinated body response and consequential aftermath at the chosen shot scale. Check vocal grants and counts against §8.12. Follow §8.2.3.1 when an anchor is needed, and §8.5 for material photographic relations in a still. Keep intentional freedom open and surface material conflicts with the approved rationale. Localized evidence establishes text and scope; artistic suitability and model behavior require judgment.
 
 ### 16.2 Generation Evidence and Scene-Local Repair
 
-Prompt compilation does not authorize Video generation. When generation is separately authorized and a result is available, return one assistant-facing evidence record; do not place it in the saved prompt or create an extra evidence file unless the user requests one.
-
-```yaml
-generation_evidence:
-  core_version:
-  runtime_profile_version:
-  task_route:
-  prompt_artifact:
-  prompt_fingerprint:
-  active_material_mapping:
-  director_locks_checked:
-  generated_result_locator:
-  attempt_index:
-  retry_or_credit_cost:
-  observed_successes:
-  observed_failures:
-  root_cause_classification:
-  causal_confidence:
-  stochastic_suspected:
-  repair_scope:
-  evidence_status:
-  take_disposition:
-  changed_variable:
-  sampling_inputs:  # sampling_draw only
-  attempt_budget:
-    authorized_attempts:
-    attempts_used:
-    attempts_remaining:
-    budget_unit:
-    cost_known:
-  exit_condition:
-  next_attempt_authorized:
-  unaffected_contracts_preserved:
-  boundary_change_requested:
-  director_boundary_change_approved:
-```
-
-Resolve `take_disposition` to exactly one of `accept`, `post_fix`, `local_edit`, `retry`, `rewrite_or_split`, or `do_not_generate`. Prefer `post_fix` or `local_edit` when the generated take is usable and the defect can be repaired without another model generation. Use `retry` only when one named variable can be changed while all unaffected contracts remain fixed. Use `rewrite_or_split` only when scene-local repair is insufficient; any generation-unit boundary change requires explicit director approval. Use `do_not_generate` when further generation is infeasible, unauthorized, outside budget, or no longer the best production action.
-
-For rough-cut feedback, use the actual edit slot and its neighbors to choose the remedy as described in [Diagnosis and repair](craft/diagnosis-repair.md). A reviewed version may use fragments from several takes of the same unit.
-
-On a second miss of the same beat, or divergent results under apparently identical instructions, pause before another wording change. Use the comparison in the craft reference, name the best-supported cause and uncertainty, then propose the least disruptive alternative and a stop condition. For an explicitly authorized unchanged repeat, `changed_variable: sampling_draw` means a fresh sample with the same submitted controls. Never claim control over a hidden seed. Count the draw against the same budget. No failure or comparison grants permission to generate.
-
-Before an authorized retry, check the temporary record with `generation-evidence RECORD.json` (root key `generation_evidence`). Only for a proposed `sampling_draw` retry, compare `generation_evidence.sampling_inputs.previous` with `.planned` in the existing diagnostic. Each contains the submitted UTF-8 `prompt_sha256`, ordered `references` (list of strings identifying actual media versions and roles), `route`, `model`, positive numeric `duration` in seconds, `resolution` (string) and `settings` (mapping with `aspect`, `sound`, other active controls and seed if exposed). Use the same representation for both. Empty references mean confirmed none. If controls are missing, report the gap and leave comparability open. Different durations or media defeat an unchanged comparison even with identical text. Equal declared controls cannot establish what happened inside the model.
-
-When handing off to editorial or the production orchestrator, keep saved, director-selected and used-in-cut statuses separate. Identify the cut version, retained source IDs and ranges, retimes, protected joins and outstanding pickups in its existing record. Protect media used even in part, independently of whole-take selection. Do not infer acceptance, deletion authority or continuity canon from timeline usage. Compare replacement and mixed-source costs as described in the craft reference before proposing a paid remedy.
-
-The attempt budget is finite and explicit. `authorized_attempts`, `attempts_used`, and `attempts_remaining` are non-negative integers with `attempts_remaining = authorized_attempts - attempts_used`; `budget_unit` names what is counted, and `cost_known` records whether price or credit cost is confirmed. Unknown cost must remain visibly unknown and must not be converted into a fabricated estimate. No evidence record may imply unlimited attempts.
-
-Every disposition states an `exit_condition`, whether another attempt is authorized, and whether unaffected contracts were preserved. A retry requires `next_attempt_authorized: true`, positive remaining budget, exactly one non-empty `changed_variable`, and `unaffected_contracts_preserved: true`. A rewrite or split that changes a generation-unit boundary requires `boundary_change_requested: true` and `director_boundary_change_approved: true`. Evidence for `do_not_generate` must state why the generation loop ends.
-
-For an actual Shot Plate or Keyframe result, review the visible photographic relationships that mattered to this shot alongside identity, structure, and material: motivated source versus subject/background illumination; permitted dark or unreadable zones; skin/material response to the environment; viewpoint, crop, foreground-to-subject-to-background scale; focal plane and required background legibility. Compare the original and candidate at matched full-frame scale and useful crops. A local repair is not accepted when a protected relation drifts, even if the requested defect improves. Mark unobservable or ambiguous properties `uncertain`; do not infer actual lens, aperture, lux, or exposure stops from generated pixels or coded PNG/JPEG values. If a requirement was already present in the prompt but absent in the result, investigate reference conflict, surface behavior, or model execution instead of reflexively appending stronger adjectives. A prompt or validator PASS is never a pixel-level verdict.
-
-Assign one primary failure owner: `planning`, `serialization`, `rendering`, `reference_authority`, `runtime_or_surface`, or `model_behavior`. Distinguish rendering from runtime failures using execution evidence. For apparent stochastic failures use `model_behavior`, the attempt evidence and low causal confidence.
-
-Repair only the smallest affected scene, unit, task schema, material binding, or prompt clause. Preserve director locks and unaffected contracts. A rendering, runtime, stochastic, or model-behavior failure is not proof that the Intent Ledger, causal state, or Shot Spine is defective; a planning defect is not repaired with serializer wording alone. Keep `generation_evidence`, `take_disposition`, `attempt_budget`, and all retry-control fields assistant-facing and out of every clean model prompt.
-
-Retries and regenerations always require the authorization applicable to that production action. One successful generation is scene-local evidence, not permission to promote a new global core rule. Promote adapter or core changes only after repeatable evidence and a separately approved iteration.
+For take review or a proposed retry apply [review rules](review.md) and [Diagnosis and repair](craft/diagnosis-repair.md). Protect retained fragments, check both joins and compare costs. Separate changes in execution from sampling variability. No automatic retries.
 
 ## 17. Boundary Rules
 
 Framewright defaults to prompt artifacts only. The sole default generation exception is the resolved Storyboard stage's one initial board image, generated after `prompt_storyboard.txt` is saved.
 
-Director modes, stages and decision authority come from §§2–5 and 10. All reasoning aids, traces and checks remain within those boundaries.
+Stages and decision authority come from §§2–5 and 10. All reasoning aids, traces and checks remain within those boundaries.
 
 Framewright may inspect supplied assets to understand them, but it must not automatically:
 
