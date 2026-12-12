@@ -151,7 +151,7 @@ Rules:
 
 - A UI may display a thumbnail, filename, chip, or index after selection. That display does not define material role or authority.
 - A `.txt` file cannot preserve the interactive UI chip. It carries the plain-text surrogate, and the Run Card maps that surrogate to the intended file and stable `material_key`.
-- An API binding may use a provider-specific ID outside the prompt text. Preserve the same role and authority semantics.
+- An API binding may use a provider-specific ID outside the prompt text. Preserve the same role and authority semantics. For a LibTV canvas substitution, keep these mentions intact in the clean prompt and validate the separate node packet with Core §15 `--libtv-handoff` before submission.
 - Do not assume `@Image 1` remains the same physical asset across runs or upload orders.
 - Use the native mention itself as the subject when one subject is clear: `@Image 1 crosses the room and stops at the window.`
 - With multiple possible subjects, add only a compact disambiguator: `the woman in @Image 1`, `the red vehicle in @Image 2`, or equivalent.

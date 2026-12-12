@@ -8,6 +8,8 @@ Describe the operator’s path, where the lens looks, and how the subject moves 
 
 Handheld may remain in place. For a chosen observation, give the event and the actual change in the frame. In a pursuit or impact, a subject may slip out of frame and return as the operator catches up. Preserve deliberate occlusion, a withheld contact, or an approved fixed view.
 
+Compare the same pause at a doorway. Under strong handheld observation the operator brakes late, a cheek grazes the edge and a corrective reframe recovers the eyes. With a floating Steadicam choice the operator glides laterally past the stop, the near jamb clears the cheek against a level distant wall. With a locked frame the jamb stays pinned as the actor steps into the gap. Choose only the directed behavior. A readable hold can retain breathing movement if support allows it. Do not force a new move, shake or focus hunt at every beat.
+
 ## Check still-frame optical relationships when they matter
 
 For a locked crop, compression or focus hierarchy, establish viewpoint and foreground–subject–background spacing. At a fixed viewpoint, focal length and cropping change framing while perspective stays the same. Holding subject size while changing perspective requires moving the camera. Aspect ratio alone specifies neither sensor size nor anamorphic optics.

@@ -145,7 +145,7 @@ ENDPOINT_PURPOSES = {
     "edit_point",
     "reveal_or_payoff",
 }
-NATIVE_BINDING_ADAPTERS = {"seedance_2_0", "seedance_2_5", "minimax_h3", "kling_4_0"}
+NATIVE_BINDING_ADAPTERS = {"seedance_2_0", "seedance_2_5", "minimax_h3", "kling_4_0", "happywan"}
 GENERATION_STRATEGIES = {
     "single_shot_continuous",
     "edited_sequence_single_generation",
@@ -207,6 +207,7 @@ OWNERSHIP_PROMPT_TERMS = (
     "framewright_adapter_seedance_2_5",
     "framewright_adapter_minimax_h3",
     "framewright_adapter_kling_4_0",
+    "framewright_adapter_happywan",
 )
 PLATFORM_SERIALIZER_KEY_RE = re.compile(
     r"(?:platform|surface|provider|jimeng|libtv).*(?:dialect|serializ|owner)"
@@ -478,6 +479,10 @@ def validate_serialization_ownership(
     ) or (
         expected_adapter != "kling_4_0" and "kling40" in data
     )
+    if expected_adapter == "happywan" and any(k in data for k in ("seedance20", "seedance25", "minimax_h3", "kling40")):
+        foreign_contract = True
+    if expected_adapter != "happywan" and "happywan" in data:
+        foreign_contract = True
     if foreign_contract:
         errors.append(issue("adapter_profile_contract_mismatch", "A foreign adapter profile contract is present."))
 
@@ -1264,10 +1269,10 @@ def validate_minimax_h3(data: Any, prompt: str) -> list[dict[str, Any]]:
     return errors
 
 
-def validate_source_review(data: dict[str, Any]) -> list[dict[str, Any]]:
+def validate_source_review(data: dict[str, Any], camera_shots: list[str] | None = None) -> list[dict[str, Any]]:
     """Check supplied source obligations against shot-local final text, not artistic meaning."""
     entries = data.get("semantic_trace")
-    required = data.get("source_review_required") is True
+    required = bool(camera_shots) or data.get("source_review_required") is True
     if not required and not (
         isinstance(entries, list)
         and any(isinstance(entry, dict) and "requirement_type" in entry for entry in entries)
@@ -1314,9 +1319,11 @@ def validate_source_review(data: dict[str, Any]) -> list[dict[str, Any]]:
             "hold": ("previous_frame", "return_start"),
             "reset": ("previous_frame", "return_start"),
         },
+        "camera_execution": {mode: ("mechanism", "screen_result") for mode in ("move", "hold")},
         "scoped_constraint": {"preserve": ("constraint",)},
         "reference_state": {"preserve": ("constraint",)},
     }
+    reviewed_cameras: dict[str, str] = {}
     seen_ids: set[str] = set()
     for entry in entries:
         if not isinstance(entry, dict):
@@ -1346,6 +1353,7 @@ def validate_source_review(data: dict[str, Any]) -> list[dict[str, Any]]:
             errors.append(issue("source_review_evidence_missing", "Source obligations need shot-local final-text evidence.", intent_id=intent_id))
             continue
         positions: dict[str, int] = {}
+        ends: dict[str, int] = {}
         evidence_shots: dict[str, str] = {}
         covered_shots: set[str] = set()
         seen_roles: set[tuple[str, str]] = set()
@@ -1365,11 +1373,19 @@ def validate_source_review(data: dict[str, Any]) -> list[dict[str, Any]]:
                 errors.append(issue("source_review_span_missing", "Evidence must occur uniquely inside its specified final-text shot.", intent_id=intent_id, role=role))
                 continue
             positions[role] = shot_positions[shot_id] + block.index(span)
+            ends[role] = positions[role] + len(span)
             evidence_shots[role] = shot_id
             covered_shots.add(shot_id)
             seen_roles.add((shot_id, role))
         if any(role not in positions for role in roles):
             errors.append(issue("source_review_relation_missing", "A required source relation has no final-text carrier.", intent_id=intent_id))
+        elif requirement == "camera_execution":
+            if len(affected) != 1 or affected[0] in reviewed_cameras:
+                errors.append(issue("camera_execution_scope", "Use one execution entry per camera shot or phase.", intent_id=intent_id))
+            elif max(positions.values()) < min(ends.values()):
+                errors.append(issue("camera_execution_overlap", "Quote separate camera mechanism and visible result spans.", intent_id=intent_id))
+            else:
+                reviewed_cameras[affected[0]] = treatment
         else:
             ordered = [positions[role] for role in roles]
             if len(set(ordered)) != len(ordered) or ordered != sorted(ordered):
@@ -1381,6 +1397,12 @@ def validate_source_review(data: dict[str, Any]) -> list[dict[str, Any]]:
                 errors.append(issue("source_review_camera_shots", "A return must reference an earlier shot and keep its own start and end together.", intent_id=intent_id))
         if covered_shots != set(affected):
             errors.append(issue("source_review_affected_uncovered", "Every claimed affected shot needs localized evidence.", intent_id=intent_id))
+    for request in camera_shots or ():
+        shot_id, _, mode = request.rpartition("=")
+        if not shot_id.strip() or mode not in {"move", "hold"}:
+            errors.append(issue("camera_review_invalid", "Use SHOT_ID=move or SHOT_ID=hold."))
+        elif reviewed_cameras.get(shot_id) != mode:
+            errors.append(issue("camera_execution_missing", "Missing the approved camera treatment in the requested block.", shot_id=shot_id, expected=mode))
     return errors
 
 
@@ -1577,10 +1599,39 @@ def vocal_event_matches_reaction(event: dict[str, Any], reaction: dict[str, Any]
     )
 
 
-def validate_compile_trace(data: dict[str, Any]) -> list[dict[str, Any]]:
+def validate_happywan(q: Any) -> list[dict[str, Any]]:
+    if not isinstance(q, dict):
+        return [issue("happywan_contract_missing", "Supply the HappyWan qualification in the current trace.")]
+    route = q.get("route")
+    if route not in ("text", "first", "last", "first_last", "reference", "edit", "extend"):
+        return [issue("happywan_route_invalid", "Specify the approved input route.")]
+    roles = q.get("input_roles")
+    frames = {"text": [], "first": ["first_frame"], "last": ["last_frame"], "first_last": ["first_frame", "last_frame"]}
+    if not isinstance(roles, list) or any(not isinstance(v, str) for v in roles):
+        return [issue("happywan_inputs_invalid", "List the role of each admitted input.")]
+    errors = []
+    if route in frames:
+        valid = sorted(roles) == sorted(frames[route])
+    else:
+        caps = {"reference_image": 50, "reference_video": 10, "reference_audio": 10}
+        valid = bool(roles) and all(v in caps for v in roles) and all(roles.count(v) <= n for v, n in caps.items())
+        if route in ("edit", "extend"):
+            valid = valid and "reference_video" in roles
+    if not valid:
+        errors.append(issue("happywan_inputs_invalid", "The declared media roles or counts do not fit the route."))
+    seconds = q.get("duration_seconds")
+    if route == "edit":
+        if seconds != "source":
+            errors.append(issue("happywan_edit_duration", "Whole-video edit uses source timing."))
+    elif type(seconds) is not int or not 2 <= seconds <= 45:
+        errors.append(issue("happywan_duration_invalid", "Declare the planned generation length in whole seconds, from 2 to 45."))
+    return errors
+
+
+def validate_compile_trace(data: dict[str, Any], camera_shots: list[str] | None = None) -> list[dict[str, Any]]:
     errors: list[dict[str, Any]] = []
     prompt = data.get("prompt")
-    errors.extend(validate_source_review(data))
+    errors.extend(validate_source_review(data, camera_shots))
     if isinstance(prompt, str):
         errors.extend(
             validate_prompt_text(
@@ -1621,6 +1672,9 @@ def validate_compile_trace(data: dict[str, Any]) -> list[dict[str, Any]]:
 
     if data.get("adapter_id") == "kling_4_0" or "kling40" in data:
         errors.extend(validate_kling40(data.get("kling40"), prompt if isinstance(prompt, str) else ""))
+
+    if data.get("adapter_id") == "happywan":
+        errors.extend(validate_happywan(data.get("happywan")))
 
     language_compaction = data.get("language_compaction")
     if language_compaction is not None:
@@ -1938,6 +1992,20 @@ def validate_compile_trace(data: dict[str, Any]) -> list[dict[str, Any]]:
     return errors
 
 
+def valid_sampling_inputs(item: Any) -> bool:
+    return (
+        isinstance(item, dict)
+        and isinstance(item.get("prompt_sha256"), str)
+        and bool(re.fullmatch(r"[0-9a-f]{64}", item["prompt_sha256"]))
+        and all(isinstance(item.get(k), str) and item[k].strip() for k in ("route", "model", "resolution"))
+        and type(item.get("duration")) in (float, int) and 0 < item["duration"] < float("inf")
+        and isinstance(item.get("references"), list)
+        and all(isinstance(ref, str) and ref.strip() for ref in item["references"])
+        and isinstance(item.get("settings"), dict)
+        and all(item["settings"].get(k) not in (None, "") for k in ("sound", "aspect"))
+    )
+
+
 def validate_generation_evidence(document: Any) -> list[dict[str, Any]]:
     errors: list[dict[str, Any]] = []
     if not isinstance(document, dict) or not isinstance(document.get("generation_evidence"), dict):
@@ -1945,10 +2013,10 @@ def validate_generation_evidence(document: Any) -> list[dict[str, Any]]:
     evidence = document["generation_evidence"]
 
     disposition = evidence.get("take_disposition")
-    if disposition not in TAKE_DISPOSITIONS:
+    if not isinstance(disposition, str) or disposition not in TAKE_DISPOSITIONS:
         errors.append(issue("take_disposition_invalid", "Generation evidence requires one supported take disposition.", value=disposition))
     root_cause = evidence.get("root_cause_classification")
-    if root_cause not in ROOT_CAUSE_CLASSES:
+    if not isinstance(root_cause, str) or root_cause not in ROOT_CAUSE_CLASSES:
         errors.append(issue("root_cause_classification_invalid", "Generation evidence requires one supported root-cause class.", value=root_cause))
 
     budget = evidence.get("attempt_budget")
@@ -1989,6 +2057,14 @@ def validate_generation_evidence(document: Any) -> list[dict[str, Any]]:
         changed_variable = evidence.get("changed_variable")
         if not isinstance(changed_variable, str) or not changed_variable.strip():
             errors.append(issue("retry_changed_variable_invalid", "Retry must name exactly one changed variable."))
+        elif changed_variable.strip() == "sampling_draw":
+            pair = evidence.get("sampling_inputs")
+            previous = pair.get("previous") if isinstance(pair, dict) else None
+            planned = pair.get("planned") if isinstance(pair, dict) else None
+            if not valid_sampling_inputs(previous) or not valid_sampling_inputs(planned):
+                errors.append(issue("sampling_inputs_missing", "An unchanged draw needs both submitted and planned controls."))
+            elif previous != planned:
+                errors.append(issue("sampling_inputs_changed", "Changed controls cannot be described as a sampling-only retry."))
         if unaffected_preserved is not True:
             errors.append(issue("retry_contract_preservation_missing", "Retry must preserve every unaffected contract."))
 
@@ -2311,7 +2387,7 @@ def validate_core(
 def replay_local_edit(plan_path: Path) -> tuple[bytes | None, list[dict[str, Any]]]:
     """Replay the allowed literal substitutions on the pinned approved prompt."""
     try:
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan = json.loads(plan_path.read_text(encoding="utf-8"), object_pairs_hook=unique_json_mapping)
     except (OSError, ValueError, RecursionError):
         return None, [issue("local_edit_plan_invalid", "Cannot read the local-edit plan as UTF-8 JSON.")]
     if not isinstance(plan, dict) or set(plan) != {"approved_prompt", "approved_sha256", "edits"}:
@@ -2377,6 +2453,73 @@ def read_prompt_for_validation(path: Path, local_edit: Path | None) -> tuple[str
     return text.replace("\r\n", "\n").replace("\r", "\n"), validate_local_edit(raw, local_edit)
 
 
+def unique_json_mapping(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("Duplicate JSON key")
+    return result
+
+
+def validate_camera_baseline(trace: dict[str, Any], plan_path: Path) -> list[dict[str, Any]]:
+    """Protect explicitly retained clauses on a broader recompile, independently of new evidence."""
+    try:
+        plan = json.loads(plan_path.read_text(encoding="utf-8"), object_pairs_hook=unique_json_mapping)
+        if not isinstance(plan, dict) or not isinstance(plan.get("approved_prompt"), str):
+            raise ValueError
+        raw = (plan_path.parent / plan["approved_prompt"]).read_bytes()
+        baseline = raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+    except (OSError, ValueError, RecursionError):
+        return [issue("camera_baseline_invalid", "Supply a readable retention plan and approved UTF-8 prompt.")]
+    if plan.get("approved_sha256") != hashlib.sha256(raw).hexdigest():
+        return [issue("camera_baseline_stale", "The approved camera source no longer matches its digest.")]
+    clauses = plan.get("clauses")
+    blocks = trace.get("prompt_shots")
+    if not isinstance(clauses, dict) or not clauses or not isinstance(blocks, dict):
+        return [issue("camera_baseline_invalid", "Supply retained clauses keyed by current shot ID and a shot trace.")]
+    errors = []
+    for shot, clause in clauses.items():
+        block = blocks.get(shot)
+        if not shot.strip() or not isinstance(clause, str) or not clause.strip() or baseline.count(clause) != 1:
+            errors.append(issue("camera_baseline_clause", "Select a unique approved camera passage.", shot_id=shot))
+        elif not isinstance(block, str) or block.count(clause) != 1:
+            errors.append(issue("camera_baseline_lost", "Retained passage missing or duplicated in the intended shot.", shot_id=shot))
+    return errors
+
+
+def validate_libtv_handoff(text: str, target: str, packet_path: Path) -> list[dict[str, Any]]:
+    """Compare an independently approved Seedance binding map to a supplied canvas packet."""
+    if target not in {"seedance_2_0", "seedance_2_5"}:
+        return [issue("libtv_target", "This check supports Seedance native mentions only.")]
+
+    try:
+        packet = json.loads(packet_path.read_text(encoding="utf-8"), object_pairs_hook=unique_json_mapping)
+    except (OSError, ValueError, RecursionError):
+        return [issue("libtv_packet", "Provide readable UTF-8 JSON without duplicate keys.")]
+    if not isinstance(packet, dict) or packet.get("target_model") != target:
+        return [issue("libtv_target", "Handoff must match the selected target.")]
+    if packet.get("clean_sha256") != hashlib.sha256(text.encode("utf-8")).hexdigest():
+        return [issue("libtv_stale", "The approved clean prompt changed. Reconcile the handoff.")]
+    bindings, connected = packet.get("bindings"), packet.get("connected")
+    mentions = {m.group(): m[1].lower() for m in NATIVE_MENTION_RE.finditer(text)}
+    if not mentions or not isinstance(bindings, dict) or set(bindings) != set(mentions):
+        return [issue("libtv_mentions", "Bind every native mention and no unused slots.")]
+    expected = {}
+    for mention, kind in mentions.items():
+        item = bindings[mention]
+        if not isinstance(item, dict) or not isinstance(item.get("role"), str) or not item["role"].strip():
+            return [issue("libtv_role", "Every slot needs its approved material role.", mention=mention)]
+        node = item.get("node_id")
+        if not isinstance(node, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", node) or node in expected:
+            return [issue("libtv_node", "Provide distinct canvas node IDs for distinct slots.", mention=mention)]
+        expected[node] = kind
+    if connected != expected:
+        return [issue("libtv_connections", "Connected input IDs and media types must match the approved slots.")]
+    rendered = NATIVE_MENTION_RE.sub(lambda m: "{{Node " + bindings[m.group()]["node_id"] + "}}", text)
+    if packet.get("promptText") != rendered:
+        return [issue("libtv_transport", "Only the approved mention-to-node substitutions are allowed.")]
+    return []
+
+
 def validate_video_prompt_path(
     path: Path,
     target_model: str,
@@ -2390,6 +2533,9 @@ def validate_video_prompt_path(
     source_review: bool = False,
     recorded_dialogue: bool = False,
     local_edit: Path | None = None,
+    camera_review: list[str] | None = None,
+    libtv_handoff: Path | None = None,
+    camera_baseline: Path | None = None,
 ) -> list[dict[str, Any]]:
     registry_data, registry_errors = load_adapter_registry(registry)
     errors = list(registry_errors)
@@ -2417,9 +2563,17 @@ def validate_video_prompt_path(
     if character_limit is None:
         token_budget = isinstance(record, dict) and record.get("prompt_budget_unit") == "tokens"
         character_limit = max(len(text), 1) if token_budget else 10_000
+    if adapter_id == "happywan":
+        character_limit = min(character_limit, 25_000)
+        if trace_path is None:
+            errors.append(issue("happywan_contract_missing", "HappyWan requires a current --trace."))
     errors.extend(validate_prompt_text(text, character_limit))
     errors.extend(validate_serialization_ownership(data, text, registry))
-    if source_review and trace_path is None:
+    if libtv_handoff is not None:
+        errors.extend(validate_libtv_handoff(text, target_model, libtv_handoff))
+    if camera_baseline is not None:
+        source_review = True
+    if (source_review or camera_review) and trace_path is None:
         errors.append(issue("source_review_missing", "--source-review requires a current-scope --trace."))
     if recorded_dialogue and trace_path is None:
         errors.append(issue("recorded_dialogue_missing", "--recorded-dialogue requires a current-scope --trace."))
@@ -2434,6 +2588,8 @@ def validate_video_prompt_path(
         if version_match is None or tuple(map(int, version_match.groups())) < (4, 2, 0) or trace_version != current_core_version or trace.get("prompt") != text:
             errors.append(issue("video_trace_mismatch", "A v4.2+ compile trace must carry the exact final prompt text and a v4.2+ Core version."))
         else:
+            if adapter_id == "happywan" and any(trace.get(key) != data.get(key) for key in ("target_model", "serialization_owner", "adapter_id")):
+                errors.append(issue("happywan_trace_owner_mismatch", "HappyWan trace ownership must match the selected target."))
             if adapter_id == "kling_4_0" and any(trace.get(key) != data.get(key) for key in ("target_model", "serialization_owner", "adapter_id")):
                 errors.append(issue("kling_trace_owner_mismatch", "Kling trace ownership must match the command's selected target."))
             if recorded_dialogue and "recorded_dialogue" not in trace:
@@ -2442,7 +2598,9 @@ def validate_video_prompt_path(
                 errors.append(issue("recorded_dialogue_trace_owner_mismatch", "Recorded dialogue trace ownership must match the command's selected target."))
             if source_review:
                 trace = {**trace, "source_review_required": True}
-            errors.extend(validate_compile_trace(trace))
+            errors.extend(validate_compile_trace(trace, camera_review))
+            if camera_baseline is not None:
+                errors.extend(validate_camera_baseline(trace, camera_baseline))
     return errors
 
 
@@ -2544,6 +2702,7 @@ def validate_prompt_command(args: argparse.Namespace, path: Path) -> list[dict[s
             path, args.target_model, args.serialization_owner, args.adapter_id,
             args.profile_contract, args.compiler_source, args.registry, args.character_limit,
             args.trace, args.source_review, args.recorded_dialogue, args.local_edit,
+            args.camera_review, args.libtv_handoff, args.camera_baseline,
         )
     return validate_keyframe_prompt_path(
         path, args.adapter_id, args.artifact_kind, args.image_registry, args.local_edit,
@@ -2590,6 +2749,9 @@ def main() -> int:
     video_prompt_parser.add_argument("--character-limit", type=int, help="Optional operator character budget; does not substitute for a model token limit.")
     video_prompt_parser.add_argument("--trace", type=Path, help="Optional current-scope compile trace for final-text performance and vocal checks.")
     video_prompt_parser.add_argument("--source-review", action="store_true", help="Require source-bound, shot-local semantic evidence in --trace.")
+    video_prompt_parser.add_argument("--camera-review", action="append", metavar="SHOT_ID=move|hold", help="Require a declared shot-local camera treatment in --trace. Repeat per essential shot.")
+    video_prompt_parser.add_argument("--camera-baseline", type=Path, help="Check specific retained camera clauses against the approved source and current shot trace.")
+    video_prompt_parser.add_argument("--libtv-handoff", type=Path, help="Check a separate Seedance canvas JSON packet against the clean prompt.")
     video_prompt_parser.add_argument("--recorded-dialogue", action="store_true", help="Require the recorded dialogue contract and shot-local audio cues in --trace.")
 
     keyframe_prompt_parser = subparsers.add_parser("keyframe-prompt")
@@ -2603,6 +2765,9 @@ def main() -> int:
                            help="Require exact bytes from the approved prompt plus the declared local edits.")
         edits.add_argument("--build-local-edit", metavar="PLAN.json", type=Path,
                            help="Build and validate the revision from the plan; path must be a new output.")
+
+    evidence_parser = subparsers.add_parser("generation-evidence", help="Check an assistant-facing take decision without generating.")
+    evidence_parser.add_argument("path", type=Path)
 
     state_parser = subparsers.add_parser("state")
     state_parser.add_argument("path", type=Path)
@@ -2630,6 +2795,12 @@ def main() -> int:
         else:
             errors = validate_prompt_command(args, args.path)
         return emit(str(args.path), errors, args.json)
+    if args.command == "generation-evidence":
+        try:
+            document = json.loads(args.path.read_text(encoding="utf-8"), object_pairs_hook=unique_json_mapping)
+        except (OSError, ValueError, RecursionError):
+            return emit(str(args.path), [issue("generation_evidence_invalid", "Expected a UTF-8 JSON evidence record.")], args.json)
+        return emit(str(args.path), validate_generation_evidence(document), args.json)
     if args.command == "state":
         return emit(str(args.path), validate_state_data(load_yaml(args.path), args.path, args.check_locators), args.json)
     if args.command == "fixture":

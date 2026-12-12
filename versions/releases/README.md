@@ -2,11 +2,11 @@
 
 This directory stores version-numbered Framewright release snapshots and preserved original release bytes.
 
-Current release is [Framewright v5.0.0](framewright-v5.0.0.md). The previous release is [v4.2.7](framewright-v4.2.7.md). Its [full package](https://github.com/jamesltr0701-cell/Framewright/tree/80b01ebf88318de231866b56f6192fd161078e45) is available for rollback. The archive retains previous snapshots and historical tags, including `v4.2.1`.
+Current release is [Framewright v5.1.0](framewright-v5.1.0.md). The previous [v5.0.0 specification](framewright-v5.0.0.md) and [full package](https://github.com/jamesltr0701-cell/Framewright/tree/f921f3a2259d107f8edbbd6fcfcc72c40ceb73b1) remain available for rollback.
 
 The director explicitly requested the opening-anchor correction without changing v4.2.2. `framewright-v4.2.2.md` therefore reflects that correction; `framewright-v4.2.2-initial.md` and the existing `v4.2.2` tag preserve the original release. That correction carries forward into v4.2.3. This was a bounded exception to the normal immutable-snapshot policy, not a tag rewrite.
 
-The v5.0.0 Profile-style correction was also released under the same version at the director's request. The [initial v5.0.0 Core](framewright-v5.0.0-initial.md) and [complete initial package](https://github.com/jamesltr0701-cell/Framewright/tree/e970bd58678f2bed41c066ea77bee2ee953c1dd3) remain available for rollback. The [current snapshot](framewright-v5.0.0.md) includes the correction.
+The v5.0.0 Profile-style correction was also released under the same version at the director's request. The [initial v5.0.0 Core](framewright-v5.0.0-initial.md) and [complete initial package](https://github.com/jamesltr0701-cell/Framewright/tree/e970bd58678f2bed41c066ea77bee2ee953c1dd3) remain available for rollback. The [corrected v5.0.0 snapshot](framewright-v5.0.0.md) includes the correction.
 
 For a new version, follow these steps.
 

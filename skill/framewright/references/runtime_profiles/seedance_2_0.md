@@ -127,7 +127,7 @@ When a fuller execution contract is required, the allowed alternate block order 
 [NEGATIVE]
 ```
 
-Use only one schema. Native material surrogates such as `@Image 1`, `@Video 1`, or `@Audio 1` must map assistant-facing to one stable Material Registry role. They never become stable identities.
+Use only one schema. Native material surrogates such as `@Image 1`, `@Video 1`, or `@Audio 1` must map assistant-facing to one stable Material Registry role. They never become stable identities. For a LibTV canvas substitution, keep these mentions intact in the clean prompt and validate the separate node packet with Core §15 `--libtv-handoff` before submission.
 
 For each live-action unit to which the active Profile's explicit visual style applies, open `VISUAL STYLE` (compact) or `[FINAL LOOK CONTRACT]` (full) with the style and one visible way this shot or phase achieves it. Keep that sentence when shortening the prompt. Respect directed framing and movement; in a mixed unit, identify the applicable shot. If no style applies, do not supply a Profile style or add a block for it.
 
