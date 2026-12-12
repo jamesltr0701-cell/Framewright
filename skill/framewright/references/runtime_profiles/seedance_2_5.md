@@ -11,20 +11,7 @@ overflow_language_strategy: "lossless_zh_payload"
 
 ## 1. Authority and Load Condition
 
-Read this file completely only when the active Framewright stage is `Video Prompt` and the target model is Seedance 2.5.
-
-`references/framewright.md` remains the highest authority. This profile may translate an approved Framewright Production Spine and Material Registry into a Seedance 2.5 task route, execution schema, and model-facing prompt. It must not change:
-
-- explicit director locks;
-- AUTEUR, APPRENTICE, or SCREENWRITER mode;
-- scene grammar;
-- Visual Strategy or committed Shot / Phase Spine;
-- Storyboard Panel Evidence Plan;
-- continuity, performance, sound, or reference-authority contracts;
-- active stage;
-- generation-unit count or boundaries.
-
-If this profile conflicts with core Framewright, preserve core and report the adapter conflict assistant-facing.
+Apply only to the selected Seedance 2.5 target. Core owns the approved job and all grants. Read §§2–3, the applicable roles in §4, the selected route and schema in §§5–6, shared serialization rules, applicable sound, timing, budget and validation rules. Consult board, advanced control and repair sections when triggered. Resolve uncertain route boundaries before serialization.
 
 ## 2. Runtime Profile
 
@@ -50,9 +37,7 @@ seedance_runtime:
   manual_override:
 ```
 
-Director mode and `ui_mode` are independent. A task route is model execution syntax, not a new Framewright stage or scene grammar.
-
-Read `generation_strategy`, `prompt_scope_shots`, `reference_allocation`, and any present `edit_use_relationship` from the approved Core Prompt IR. Do not expose those field names in the clean prompt. For `shot_by_shot`, serialize only the active shot; neighboring shot context may protect the incoming state or edit landing but may not contribute its action. For `edited_sequence_single_generation`, preserve every committed cut and retain independent character, location, object, or style references when the sequence needs authority that its Keyframes do not carry. Do not duplicate properties already carried by an admitted Keyframe.
+Use the approved job from Core §10.1. The UI route selects only how this job is expressed.
 
 The router may recommend one route and explain the reason in the Run Card. The director may override the recommendation when the requested route is compatible with the supplied materials and target surface. If an override would violate a core lock or lacks required material, ask one compact material question.
 
@@ -346,7 +331,8 @@ The clean Prompt carries the executable bridge; the Run Card states that seamles
 
 Serialize in this order:
 
-1. exclude the literal Framewright Director Mode label; the Run Card and compile trace retain the one conversation-visible mode;
+1. keep permission metadata outside the prompt;
+
 2. emit `MATERIAL ROLES` only when active references need model-facing role or authority limits;
 3. emit exactly one selected task schema;
 4. use native mentions directly inside the action, edit, endpoint, continuation, dialogue, or sound clauses they control;
@@ -372,24 +358,7 @@ Record whether each admitted panel maps to a shot or a phase. Grant only the nam
 
 ## 8. Run Card and Saved Prompt
 
-Return this structure assistant-facing:
-
-```text
-RUN CARD
-MODE: [Framewright director mode]
-TASK / UI MODE: [resolved Seedance route]
-CONTROL PROFILES: [active profiles]
-DURATION / ASPECT RATIO: [resolved values]
-PARAMETER PROVENANCE: [locked, derived, or user-settable]
-MATERIALS TO UPLOAD: [active runtime materials]
-REFERENCE MAPPING: [material role and limited authority]
-GENERATION STRATEGY: [concise operator plan]
-KNOWN RISKS: [residual risks]
-```
-
-The Run Card is an extension of the core assistant-facing handoff. Do not save `run_card.md` by default.
-
-Save only the clean model-facing `prompt_video.txt` or approved split-unit prompt files. The saved prompt must not contain UI instructions, upload procedure, risk commentary, approval status, rejected materials, workflow explanation, or the Run Card itself.
+Use Core §15. Include the selected UI route, active controls, parameter provenance (locked, derived or adjustable) and current mapping. Keep operator instructions outside the saved prompt.
 
 ## 9. Sound and Visible-Text Policy
 
@@ -527,68 +496,8 @@ Count the final plain-text prompt, including material-role declarations, native 
 
 ## 11. Generation Evidence and Repair
 
-Prompt compilation never starts a generation. When generation is separately authorized and a result exists, extend the core assistant-facing evidence record with:
-
-```yaml
-seedance_generation_evidence:
-  target_surface:
-  profile_version:
-  task_route:
-  control_profiles:
-  surface_binding_map:
-  source_master_check:
-  duration_and_aspect:
-  prompt_fingerprint:
-  attempt_index:
-  retry_or_credit_cost:
-  observed_result:
-  primary_failure_layer:
-  scene_local_repair:
-  evidence_status:
-```
-
-Use one primary failure layer:
-
-```text
-planning
-serialization
-rendering
-reference_authority
-runtime_or_surface
-model_behavior
-```
-
-Repair the smallest affected scope. Examples: correct one material binding for a reference-authority failure; rewrite one task clause for a serialization failure; revise the Shot / Phase or feasibility plan only for a demonstrated planning failure. Do not use prompt wording to pretend a runtime outage or model limitation is a planning defect.
-
-One successful generation is scene-local evidence, not a global adapter rule. A retry or regeneration requires its own applicable authorization and should record attempt and cost when known.
+For authorized results use Core §16.2. Add only the Seedance surface, route, active controls, actual binding map, source master, duration and aspect where relevant.
 
 ## 12. Runtime Validation
 
-Before saving, verify:
-
-- exactly one task route and one serialization owner are active;
-- director mode, scene grammar, stage, and generation-unit boundaries are unchanged;
-- the 30-second ceiling was not used as default duration or feasibility proof;
-- the director's route override was honored when valid;
-- parameter provenance matches the selected route and no locked value is presented as user-settable;
-- hard material limits pass; stable-range excess is disclosed as a warning rather than a false platform rejection;
-- each active material has limited allowed and denied authority;
-- every text surrogate maps to the intended file and stable Material Registry role; UI labels and upload order do not define authority;
-- every listed native mention is used and every used mention is mapped;
-- unambiguous single-subject mentions are not padded, while ambiguous multi-subject mentions are compactly qualified;
-- Smart Edit has exactly one source-video editing master and preserves all unedited content;
-- first-frame, last-frame, both-endpoint, and Extend assignments are explicit;
-- forward and backward Extend use the correct source boundary and an unambiguous trigger;
-- storyboard material is absent unless explicitly admitted for Video Prompt runtime;
-- continuous-take phases remain phases, not cuts;
-- relevant operator body path remains distinct from lens target, and opening-only motion constraints are not incorrectly made persistent;
-- cross-unit motion continuity inherits only approved Spine state or a director-selected take;
-- production-critical physical chains preserve required contact, settling, part provenance, and load state without generic topology blocks;
-- inactive materials and UI instructions do not enter the prompt;
-- reference conditioning strategy is disclosed assistant-facing, and no director-requested runtime material is silently removed, replaced, cropped, downgraded, or withheld;
-- unspecified sound inherits ambience plus synchronized diegetic/action SFX and no music;
-- explicit dialogue, audio, music, SFX, and subtitle policies affect only their requested scope;
-- each approved vocal event appears only for its speaker, text, beat, and allowed count; silent reactions do not acquire extra speech or visible text;
-- the Run Card remains assistant-facing and the clean prompt is saved;
-- generation evidence is recorded only after separately authorized generation and does not promote one result into a global rule;
-- core timing, sound, continuity, performance, compression, and character-limit checks pass.
+Apply Core §16 and check the selected route, valid director overrides, material limits versus warnings, parameter provenance, bindings and actual character budget. Verify one Smart Edit master, correct endpoint or extension direction and trigger where applicable. Check each spoken event in its shot against the approved count. A silent reaction inherits no dialogue.

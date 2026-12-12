@@ -49,7 +49,6 @@ STATE_REQUIRED = (
     "project_slug",
     "current_scope",
     "active_stage",
-    "director_mode",
     "approved_generation_units",
     "active_artifacts",
     "active_intent_entries",
@@ -75,7 +74,6 @@ PROMPT_IR_REQUIRED = (
     "prompt_scope_shots",
     "reference_allocation",
     "directing_intention",
-    "scene_grammar",
     "final_look",
     "active_references",
     "start_state",
@@ -459,30 +457,18 @@ def validate_serialization_ownership(
         errors.append(issue("adapter_id_mismatch", "Adapter ID does not match the registered target and owner.", expected=expected_adapter, actual=actual_adapter))
     if expected_adapter in NATIVE_BINDING_ADAPTERS and "{{HANDLE}}" in prompt:
         errors.append(issue("generic_handle_forbidden", "The selected adapter requires native material mentions or labels instead of {{HANDLE}}."))
-    matching_contract = (
-        isinstance(data.get("seedance25"), dict)
-        if expected_adapter == "seedance_2_5"
-        else isinstance(data.get("minimax_h3"), dict)
-        if expected_adapter == "minimax_h3"
-        else isinstance(data.get("kling40"), dict)
-        if expected_adapter == "kling_4_0"
-        else data.get("adapter_profile_contract") == expected_adapter
-    )
-    if not matching_contract and data.get("adapter_profile_contract") != expected_adapter:
+    contract_keys = {
+        "seedance20": "seedance_2_0", "seedance25": "seedance_2_5", "minimax_h3": "minimax_h3",
+        "kling40": "kling_4_0", "happywan": "happywan",
+    }
+    contract = data.get("adapter_profile_contract")
+    embedded = any(adapter == expected_adapter and isinstance(data.get(key), dict)
+                   for key, adapter in contract_keys.items() if key in ("seedance25", "minimax_h3", "kling40"))
+    if contract != expected_adapter and not embedded:
         errors.append(issue("adapter_profile_contract_missing", "Adapter owner requires its matching profile contract.", expected=expected_adapter))
-    foreign_contract = (
-        expected_adapter == "seedance_2_5" and "minimax_h3" in data
-    ) or (
-        expected_adapter == "minimax_h3" and "seedance25" in data
-    ) or (
-        expected_adapter == "kling_4_0" and any(key in data for key in ("seedance20", "seedance25", "minimax_h3"))
-    ) or (
-        expected_adapter != "kling_4_0" and "kling40" in data
+    foreign_contract = ("adapter_profile_contract" in data and contract != expected_adapter) or any(
+        key in data and adapter != expected_adapter for key, adapter in contract_keys.items()
     )
-    if expected_adapter == "happywan" and any(k in data for k in ("seedance20", "seedance25", "minimax_h3", "kling40")):
-        foreign_contract = True
-    if expected_adapter != "happywan" and "happywan" in data:
-        foreign_contract = True
     if foreign_contract:
         errors.append(issue("adapter_profile_contract_mismatch", "A foreign adapter profile contract is present."))
 
@@ -531,7 +517,7 @@ def validate_prompt_text(
         errors.append(
             issue(
                 "mode_metadata_leak",
-                "Director Mode is conversation-visible internal metadata and must not enter a clean Prompt.",
+                "Keep legacy Director Mode labels outside the clean prompt.",
                 values=mode_lines,
             )
         )
@@ -633,12 +619,17 @@ def validate_recorded_turns(sound: dict[str, Any], shot_ids: list[Any]) -> list[
     return errors
 
 
+def legacy_scope(data: dict[str, Any]) -> bool:
+    version = re.fullmatch(r"(\d+)\.(\d+)\.\d+", str(data.get("core_version", "")))
+    return version is None or tuple(map(int, version.groups())) < (5, 2)
+
+
 def validate_prompt_ir_data(document: Any) -> list[dict[str, Any]]:
     errors: list[dict[str, Any]] = []
     if not isinstance(document, dict) or not isinstance(document.get("video_prompt_ir"), dict):
         return [issue("prompt_ir_root_missing", "Prompt IR must contain a video_prompt_ir mapping.")]
     prompt_ir = document["video_prompt_ir"]
-    for key in PROMPT_IR_REQUIRED:
+    for key in PROMPT_IR_REQUIRED + (("scene_grammar",) if legacy_scope(prompt_ir) else ()):
         if key not in prompt_ir:
             errors.append(issue("prompt_ir_key_missing", "Required Prompt IR key is missing.", key=key))
     if prompt_ir.get("ir_schema_version") != PROMPT_IR_SCHEMA_VERSION:
@@ -789,7 +780,7 @@ def validate_state_data(
     if not isinstance(document, dict) or not isinstance(document.get("framewright_state"), dict):
         return [issue("state_root_missing", "State must contain a framewright_state mapping.")]
     state = document["framewright_state"]
-    for key in STATE_REQUIRED:
+    for key in STATE_REQUIRED + (("director_mode",) if legacy_scope(state) else ()):
         if key not in state:
             errors.append(issue("state_key_missing", "Required state key is missing.", key=key))
 
@@ -1645,18 +1636,22 @@ def validate_compile_trace(data: dict[str, Any], camera_shots: list[str] | None 
         errors.extend(validate_serialization_ownership(data, prompt if isinstance(prompt, str) else ""))
     for field, code in (
         ("active_stages", "active_stage_count"),
-        ("director_modes", "director_mode_count"),
         ("production_spines", "production_spine_count"),
         ("material_registries", "material_registry_count"),
     ):
         values = data.get(field)
         if values is not None and (not isinstance(values, list) or len(values) != 1):
             errors.append(issue(code, f"{field} must contain exactly one active owner."))
-    director_modes = data.get("director_modes")
-    if not isinstance(director_modes, list) or len(director_modes) != 1:
-        errors.append(issue("director_mode_count", "Exactly one internal Director Mode must be resolved."))
-    if data.get("conversation_mode_declared") is not True:
-        errors.append(issue("director_mode_undeclared", "The resolved Director Mode must be declared to the user outside the clean Prompt."))
+    # Old traces retain the legacy contract. New work uses scoped decisions.
+    modes = data.get("director_modes")
+    legacy = legacy_scope(data)
+    if "director_modes" in data or legacy:
+        if not isinstance(modes, list) or len(modes) != 1:
+            errors.append(issue("director_mode_count", "A legacy mode list needs one entry."))
+        elif modes[0] not in ("auteur", "apprentice", "screenwriter"):
+            errors.append(issue("director_mode_invalid", "Unknown legacy Director Mode."))
+    if legacy and data.get("conversation_mode_declared") is not True:
+        errors.append(issue("director_mode_undeclared", "Legacy trace lacks its required declaration."))
 
     seedance = data.get("seedance25")
     if seedance is not None:
@@ -2315,15 +2310,19 @@ def validate_core(
         (f"image-profile:{profile.name}", profile_text)
         for profile, (_, profile_text) in zip(image_profiles, loaded_image_profiles)
     ]
+    for chapter in ("image-stages.md", "review.md"):
+        path = core.parent / chapter
+        if not path.is_file() or f"]({chapter})" not in core_text:
+            errors.append(issue("core_chapter_missing", "Missing linked Core chapter.", chapter=chapter))
+        else:
+            documents.append((chapter, path.read_text(encoding="utf-8")))
     for name, text in documents:
         if len(re.findall(r"^```", text, re.MULTILINE)) % 2:
             errors.append(issue("markdown_fence_unbalanced", "Markdown fences are unbalanced.", file=name))
 
     anchors = manifest_data.get("protected_anchors", []) if isinstance(manifest_data, dict) else []
     for anchor in anchors:
-        if str(anchor) not in core_text and str(anchor) not in skill_text and not any(
-            str(anchor) in profile_text for _, profile_text in loaded_profiles
-        ) and not any(str(anchor) in profile_text for _, profile_text in loaded_image_profiles):
+        if not any(str(anchor) in text for _, text in documents):
             errors.append(issue("protected_anchor_missing", "A protected semantic anchor is missing.", anchor=anchor))
     registry_data, registry_errors = load_adapter_registry(registry)
     errors.extend(registry_errors)
@@ -2580,7 +2579,10 @@ def validate_video_prompt_path(
     if adapter_id == "kling_4_0" and trace_path is None:
         errors.append(issue("kling_contract_missing", "Kling validation requires --trace with current kling40 qualification."))
     if trace_path is not None:
-        trace = load_yaml(trace_path)
+        try:
+            trace = load_yaml(trace_path)
+        except (OSError, ValueError, yaml.YAMLError):
+            return errors + [issue("video_trace_invalid", "Supply a readable current-scope trace.")]
         trace_version = trace.get("core_version") if isinstance(trace, dict) else None
         current_core_path = Path(__file__).resolve().parent.parent / "references" / "framewright.md"
         current_core_version = frontmatter(current_core_path)[0].get("version")
@@ -2588,17 +2590,25 @@ def validate_video_prompt_path(
         if version_match is None or tuple(map(int, version_match.groups())) < (4, 2, 0) or trace_version != current_core_version or trace.get("prompt") != text:
             errors.append(issue("video_trace_mismatch", "A v4.2+ compile trace must carry the exact final prompt text and a v4.2+ Core version."))
         else:
-            if adapter_id == "happywan" and any(trace.get(key) != data.get(key) for key in ("target_model", "serialization_owner", "adapter_id")):
+            # Minimal traces inherit this invocation. Never accept two independently
+            # valid but different routes, including during a local edit.
+            conflicts = [key for key in data if key in trace and key != "compiler_instruction_sources"
+                         and trace[key] != data[key]]
+            if conflicts:
+                errors.append(issue("video_trace_route_mismatch", "Trace and video command disagree.", fields=conflicts))
+            owner_mismatch = any(trace.get(key) != data.get(key)
+                                 for key in ("target_model", "serialization_owner", "adapter_id"))
+            if adapter_id == "happywan" and owner_mismatch:
                 errors.append(issue("happywan_trace_owner_mismatch", "HappyWan trace ownership must match the selected target."))
-            if adapter_id == "kling_4_0" and any(trace.get(key) != data.get(key) for key in ("target_model", "serialization_owner", "adapter_id")):
+            if adapter_id == "kling_4_0" and owner_mismatch:
                 errors.append(issue("kling_trace_owner_mismatch", "Kling trace ownership must match the command's selected target."))
             if recorded_dialogue and "recorded_dialogue" not in trace:
                 errors.append(issue("recorded_dialogue_missing", "The current trace must declare the approved recorded dialogue contract."))
-            if "recorded_dialogue" in trace and any(trace.get(key) != data.get(key) for key in ("target_model", "serialization_owner", "adapter_id")):
+            if "recorded_dialogue" in trace and owner_mismatch:
                 errors.append(issue("recorded_dialogue_trace_owner_mismatch", "Recorded dialogue trace ownership must match the command's selected target."))
             if source_review:
                 trace = {**trace, "source_review_required": True}
-            errors.extend(validate_compile_trace(trace, camera_review))
+            errors.extend(validate_compile_trace({**data, **trace}, camera_review))
             if camera_baseline is not None:
                 errors.extend(validate_camera_baseline(trace, camera_baseline))
     return errors

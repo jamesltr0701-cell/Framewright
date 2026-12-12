@@ -26,26 +26,7 @@ overflow_language_strategy: "lossless_zh_payload"
 
 ## 1. Authority and Explicit Load Condition
 
-Read this file completely only when both conditions are true:
-
-1. the active Framewright stage is `Video Prompt`; and
-2. the director explicitly requests MiniMax H3 as the target video model.
-
-Treat an unambiguous explicit name such as `MiniMax H3`, `MiniMax-H3`, or `H3` as a target request. If `H3` could mean something else in context, ask one compact target-model question. Do not infer H3 from supplied media, prompt wording, a project folder, or the presence of this profile. If the director does not explicitly select H3, do not load or apply this profile.
-
-`references/framewright.md` remains the highest authority. This profile may translate an approved Production Spine and Material Registry into H3 input roles, task relationships, prompt fields, and model-facing labels. It must not change:
-
-- explicit director locks;
-- AUTEUR, APPRENTICE, or SCREENWRITER mode;
-- scene grammar;
-- Visual Strategy or committed Shot / Phase Spine;
-- continuity, performance, sound, or reference-authority contracts;
-- active stage;
-- generation-unit count or boundaries.
-
-If this profile conflicts with core Framewright, preserve core and report the adapter conflict assistant-facing.
-
-Read `generation_strategy`, `prompt_scope_shots`, `reference_allocation`, and any present `edit_use_relationship` from the approved Core Prompt IR. Do not expose those field names in the clean prompt. For `shot_by_shot`, serialize only the active shot; neighboring shot context may protect the incoming state or edit landing but may not contribute its action. For `edited_sequence_single_generation`, preserve every committed cut and retain independent character, location, object, or style references when the sequence needs authority that its Keyframes do not carry. Do not duplicate properties already carried by an admitted Keyframe.
+Only an explicit MiniMax H3 selection enables this route. Clarify an ambiguous H3. Apply the approved job and reference allocation from Core §§10.1 and 13, keeping inactive shots out. Read shared limits and labels, the selected §6 schema and applicable timing, sound, enhancement and validation rules.
 
 ## 2. Runtime Routes
 
@@ -76,7 +57,7 @@ Route by input authority:
 
 First/last-frame roles and reference roles are mutually exclusive in one H3 request. Never combine `first_frame` or `last_frame` with `reference_image`, `reference_video`, or `reference_audio`. If the director requests an incompatible combination, stop and ask which authority contract should control the generation.
 
-H3 route names are serialization choices, not Framewright stages or director modes. The adapter may recommend a route in the Run Card; a compatible explicit director choice wins.
+H3 route names are serialization choices, not Framewright stages or permission grants. The adapter may recommend a route in the Run Card; a compatible explicit director choice wins.
 
 ## 3. Capability, Parameters, and Feasibility
 
@@ -267,25 +248,7 @@ Reject or repair additions that violate director locks, reference authority, fea
 
 ## 10. Run Card and Saved Prompt
 
-Return this assistant-facing structure:
-
-```text
-RUN CARD
-MODE: [Framewright director mode]
-TARGET / ROUTE: MiniMax H3 / [t2va | i2va | fl2va | l2va | ref2va]
-REFERENCE TASK TYPES: [active Ref2VA relationships or none]
-DURATION / RESOLUTION / ASPECT RATIO: [resolved values and provenance]
-MATERIALS TO UPLOAD: [active runtime materials]
-H3 INPUT ROLES: [first/last/reference API roles]
-H3 LABEL MAPPING: [label -> file -> limited authority]
-PROMPT ENHANCEMENT: [Framewright compile or separately authorized Context-IR]
-GENERATION STRATEGY: [concise operator plan]
-KNOWN RISKS: [residual risks]
-```
-
-Keep the Run Card outside `prompt_video.txt`. Save only the clean model-facing prompt or approved split-unit prompt files. Do not print upload order, API JSON, workflow history, rejected materials, risk commentary, or operator instructions inside the prompt.
-
-Prompt compilation never calls H3, spends credits, or starts video generation.
+Use Core §15. Include H3 route, resolution and parameter provenance, active Ref2VA relationships, input roles, label mapping and enhancement choice. Context-IR remains separately authorized.
 
 ## 11. Runtime Validation
 
@@ -293,7 +256,7 @@ Before saving, verify:
 
 - H3 was explicitly selected and Video Prompt is the active stage;
 - exactly one H3 route and one serialization schema own the prompt;
-- Core remains authoritative and director mode, scene grammar, stage, and generation-unit boundaries are unchanged;
+- Core remains authoritative and permissions, rhythm, stage, and generation-unit boundaries are unchanged;
 - duration, resolution, ratio, prompt length, media counts, durations, formats, dimensions, and request size satisfy H3 limits;
 - endpoint roles and reference roles are not mixed;
 - every active asset has one route-compatible API role and limited authority;

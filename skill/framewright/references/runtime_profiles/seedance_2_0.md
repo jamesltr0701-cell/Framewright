@@ -11,9 +11,7 @@ overflow_language_strategy: "lossless_zh_payload"
 
 ## 1. Authority and Load Condition
 
-Read this file completely only when the active Framewright stage is `Video Prompt` and the resolved target model is Seedance 2.0.
-
-`references/framewright.md` remains the sole director and compiler authority. This adapter accepts one approved model-neutral `video_prompt_ir`, qualifies Seedance-specific execution risk, and serializes the final model-facing prompt. It must not select or change Director Mode, scene grammar, directing intention, directorial voice, generation-unit boundaries, endpoint purpose, reference authority, scene structure, continuity canon, or active stage. Treat the input IR as read-only; return to Core when it is incomplete or contradictory.
+Use only for the selected Seedance 2.0 target. Apply Core §§10.1 and 13 to the approved read-only job. Return incomplete or contradictory input to Core.
 
 ## 2. Evidence Boundary
 
