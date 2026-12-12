@@ -1,6 +1,6 @@
 ---
 project_name: "Framewright"
-version: "5.0.0"
+version: "5.1.0"
 author: "Tairan Li"
 language: "en" # Language of this specification. Prompt prose follows §8.7.
 compiler_mode: "asset_aware_storyboard_to_video"
@@ -15,6 +15,7 @@ video_target_models:
   - "Seedance 2.5"
   - "MiniMax H3"
   - "Kling 4.0"
+  - "HappyWan Standard"
 output_stages:
   - "storyboard"
   - "keyframes"
@@ -49,6 +50,8 @@ A Framewright scope begins when the user introduces one independent scene, gener
 A request to plan generation units or write a textual shot plan is enough to use Framewright's planning rules. Use the current source, approved materials, and any selected director profile to propose the provisional plan. Apply §§8.2.3 and 8.9 before the first proposal. Keep a textual planning request at that scope until the user selects an artifact stage. If the video target is undecided, keep feasibility conditional on the eventual route and ask for it only when it changes a material planning decision or compilation needs it.
 
 On a new scope, reset intake, inspect source intent and materials, and resolve the material decisions under §3. Preserve the same scope through answers, revisions, approved child units, later explicitly requested stages or continuation of the same shot. Keep decisions in the Production Spine's `intent_ledger` (§7).
+
+On a resumed unit, new batch or recompile, recover the latest approval for the affected scope and its reasoning from the existing production record. Compare the proposed delta against that baseline before drafting and again after compression. Carry still-active decisions through a new format or round, including the camera response, reveal order, protected crop and edit purpose. A selected example supplies only the qualities the director endorsed. A later draft, successful render or selected fragment cannot silently replace the baseline. New direction supersedes only what it addresses. Use §15.1 for textual patches. If the exact baseline needed for a patch is missing, recover it or ask for it.
 
 Authority order is fixed:
 
@@ -526,6 +529,7 @@ Rules:
 - For causal, reveal, object-state, spatial-discovery, or emotional progression, run the Sequence Shuffle Test. Reordering the inferred or unlocked shots must damage the intended progression. If it does not, revise the unlocked editorial functions or structure.
 - Modular montage, deliberate repetition, ritual, graphic equivalence, nonlinear design, and director-locked order are exempt. In AUTEUR MODE, report a material shuffle risk assistant-facing only; do not rewrite the supplied sequence.
 - Preserve trigger, movement, contact, and result; start state and end state; geography and screen direction; count-sensitive entities; and explicit user camera choices.
+- For a correction adding scene facts, decide which must be legible now, which may leave a partial cue and which only constrain continuity. Keep the principal subject, scale and reveal order. A loaded cart can stay loaded while the wheel fills the frame, with a passing hoof at the edge if needed. Do not turn an asset list into a demand for wider coverage. If an explicit proof cannot fit the locked crop, surface that conflict.
 - When an entrance or exit is an approved picture or edit beat, give it a visible start, frame edge or threshold, and completed end. For entry, start before the intended subject or detail crosses in and follow through to the planned in-frame state. For exit, follow through until the intended subject and any material carried object have cleared the edge. Leave enough picture and sound on the needed side of the crossing to cut. Match the specified framing, including a hand or boot entry. Preserve an explicitly chosen ellipsis or cut during movement.
 - For compiler-inferred or compiler-improved shots, composition, information control, and relation fields must execute the approved scene-level Visual Strategy. In AUTEUR MODE, missing fields are not permission to redesign a director-locked shot.
 - A storyboard panel may map to one or more video beats and vice versa, but every mapping must preserve the current Shot Spine's editorial function, state progression, and continuity dependencies.
@@ -635,7 +639,7 @@ For every user-requested, strongly implied, or compiler-added production-critica
 
 When progression or repetition across returns to a subject matters, compare the return with that subject's previous appearance, not merely the adjacent reverse shot. Resolve the previous landing frame, the return's starting frame, and any new landing frame inside existing `camera_logic`, shot relationships, and the IR `camera_contract`. State whether the return continues, holds, or resets that relationship, and why. A requested cumulative approach must not silently restart at the original distance; `continue the movement` alone is insufficient when the framing relationship remains unspecified. Evaluate each subject separately: one may tighten while the other holds. Do not impose symmetrical tightening, compulsory movement, numerical lens values, or a progression on deliberately repeated framing. Preserve AUTEUR locks; resolve only delegated execution detail.
 
-When subjective camera, embodied handheld observation, running, impact, instability, or attention transfer is production-critical, derive the relevant detail inside `camera_logic`:
+When support choice, subjective camera, embodied observation, running, impact, instability, or attention transfer is production-critical, derive the relevant detail inside `camera_logic`:
 
 ```yaml
 camera_agency:
@@ -807,6 +811,8 @@ If the director explicitly keeps a risky single unit, preserve the decision and 
 Before recommending any deletion, merge, or generation-unit split, run Structural Subtraction Safety. State what story, relationship, theme, viewer-knowledge, or continuity function the affected beat currently carries; identify where that function would move; and disclose any intentional loss. A shorter or easier unit is not automatically better. Material deletion, merging, splitting, or accepted loss always stops for director approval, including in SCREENWRITER MODE.
 
 ### 8.9.1 Editing and Semantic Timing
+
+Before committing a generation or pickup, rehearse both known joins at the intended **retained** frames. Prefer the actual cut, then accepted footage, then the plan. Compare the outgoing action phase, direction, attention and sound against the incoming first usable instant. Identify what new information or motion earns the cut. If the group is already running, enter mid-stride instead of staging a second launch. Check for a repeated gesture, missing completion, adjacent near-duplicate framing or unexpected pause, allowing an intentional overlap or jump. Count necessary handles outside the retained action. If a join is uncertain, state the assumption in the handoff. Correct only unlocked beats. An editorial unit can contain multiple approved generations, each with its own usable in and out.
 
 Use semantic relative timing by default. Describe rhythm through causal, relational language such as `briefly`, `after the hesitation registers`, `the hold outlasts the earlier beats`, `without rushing the reaction`, `as the camera settles`, `during recovery`, or `before recommitment`.
 
@@ -1293,11 +1299,13 @@ When a selected project or director Profile explicitly specifies a visual style 
 
 Respect shot-specific direction. For a locked frame or an aerial take, keep the specified support and use only compatible parts of the look. A graphic-only unit outside the Profile's scope gets no live-action treatment. In a mixed unit, name the applicable live-action shot in the opening goal without assigning its camera behavior to the graphic or other exempt shots. With no applicable explicit Profile style, compile the approved goal normally. This rule introduces no default look, camera move or extra heading.
 
+Resolve support separately from texture, performance energy, lens and focus. Apply the current shot override first, then the applicable project choice, then an enabled director preference for open choices. Keep compatible qualities when support changes. Read the opening and shot together after compression. If the same generic sentence could introduce an unrelated shot, recover the approved event and its visible framing consequence. Protect that relation ahead of redundant style adjectives. Never promise the render will realize it.
+
 `performance_contract` may carry optional beat-level stimulus, interpretation or delay, coordinated carrier groups, listener response, secondary-motion cause, and residual state. `sound_contract` may carry the optional authorized `vocal_events`, recorded dialogue authority, and scoped silence modes described in §8.12. These extend the existing 1.1 IR fields without adding a required top-level key or changing the meaning of older records. The adapter receives only the resolved, approved current-scope values; preference provenance stays internal. Serialize event counts and either the locked text or the admitted recording's turn assignments, as applicable.
 
 Every registered target, including Seedance 2.0, uses one formal subordinate adapter. The adapter receives the approved IR read-only, qualifies target-specific feasibility, and serializes one clean prompt. It may choose target syntax, block order, native material notation, route fields, compression tactics, and model-specific execution wording. It may not originate or change directing intention, directorial voice, scene structure, endpoint purpose, reference authority, continuity, generation-unit boundaries, or any director lock. If the IR is incomplete or incompatible, the adapter returns a compact conflict to Core instead of repairing creative meaning itself.
 
-Use the scalar owner, adapter ID and profile path from the selected registry row. Read the complete profile for its contract before target-specific feasibility or serialization. Seedance 2.5, MiniMax H3 and Kling 4.0 require explicit target selection; clarify an ambiguous “H3”. Kling 4.0 Flash is outside the Standard 4.0 route. The adapter owns its route, syntax, material notation and execution limits.
+Use the scalar owner, adapter ID and profile path from the selected registry row. Read the complete profile for its contract before target-specific feasibility or serialization. HappyWan Standard, Seedance 2.5, MiniMax H3 and Kling 4.0 require explicit target selection; clarify an ambiguous “H3”. Kling 4.0 Flash is outside the Standard 4.0 route. The adapter owns its route, syntax, material notation and execution limits.
 
 If the director requests an unregistered target model, stop before prompt compilation and ask for a supported target or an explicitly approved future adapter iteration. Do not route an unsupported model through a hidden Core dialect, a platform serializer, or the nearest available adapter.
 
@@ -1431,6 +1439,10 @@ For target-specific Video Prompt output, structure these fields as the Run Card 
 
 Do not create a separate recovery handoff, task capsule, checkpoint wrapper, or automatic summary file unless the director explicitly requests one. The normal assistant-facing delivery above remains concise and does not itself become durable project state.
 
+When a Seedance 2.0 or 2.5 LibTV submission uses native mentions mapped to canvas nodes, validate the clean artifact first. Before submission repeat the same `video-prompt` command with `--libtv-handoff PACKET.json`. Build this temporary comparison from the approved Run Card and the separately staged canvas payload. Keep the same trace and revision checks. The adapter owns clean prose. Never strip tokens to pass, put canvas tokens in the clean file or promote the transport copy to an approved baseline.
+
+The packet has `target_model`, `clean_sha256` (approved UTF-8 text with LF newlines, preserving final newline), `bindings` (approved mention → `{"role":"wardrobe","node_id":"i-example"}`), `connected` (independently observed input node ID → `image`, `video` or `audio`) and `promptText` (exact staged text). Each distinct slot uses its own node. An approved mention may recur. Only replace each mention with its exact `{{Node i-example}}` equivalent. Resolve absent, ambiguous or stale mappings before submitting. Check actual file identity and material authority separately. Passing proves consistency of supplied data only, never upload, authorization or model receipt.
+
 ### 15.1 Local edits to approved prompt text
 
 Start from the exact current director-approved prompt for this artifact, including legacy prompts. Read its saved bytes or obtain the exact approved text. If it cannot be recovered, ask for the approved copy. A later unapproved draft or a reconstruction from the shot plan cannot serve as the baseline.
@@ -1483,7 +1495,7 @@ When a pivotal beat could read in two materially different ways (who notices, wh
 
 Before drafting the Video Prompt, derive current obligations from the original direction, effective revisions, admitted materials and approved Shot Spine. Identify the affected shots or phases for material performance transitions, camera returns and other shot-local constraints. Resolve any authorized execution detail during planning. A historical approved answer, a draft or a filled trace cannot supply the source checklist.
 
-- For a chosen camera behavior whose loss would change the viewer's experience, use `scoped_constraint` / `preserve` for the particular shot or phase. Identify the cue or ongoing condition and the intended visible result, including what must stay readable or deliberately withheld. A held frame or deliberately smooth move can be the protected choice. On first serialization, equivalent wording is valid. Local prompt revisions follow §15.1.
+- For a material camera behavior, ask what changes against a visible reference if only the actor moves and the camera stays locked. For a hold, ask what should remain fixed while action develops. Mentally remove style labels and compare the physical response, framing or focus change and landing with the last approved treatment for the same setup. Check the operative beat, especially after a transition into a long hold. A visible response in the opening cannot cover an unintended freeze later. Keep the approved intensity and readability. Equivalent first-draft wording is fine. Local edits follow §15.1.
 - For a fixed-position interaction across views, compare seat, target, viewpoint and background in the approved geography. Use `reference_state` or `scoped_constraint`. For a locked entrance or exit, the scoped evidence must include the required crossing and completion.
 - At final readback, compare each obligation to the action, timing and framing in **that shot**. An overall style label or the right clause in a different shot cannot prove the relation. In a dialogue- or performance-only edit, preserve independent camera wording verbatim. If another camera cue would now conflict, identify it for the director. Rebind trace spans to the staged text and apply the §15.1 byte check.
 
@@ -1492,6 +1504,10 @@ For Video Prompt scopes involving those relations, use `video-prompt --source-re
 - `source_locator`, `source_excerpt`, `source_scope` (shot/phase IDs), and the existing `affected_shots_or_phases`: quote the effective instruction and bind its scope; the affected set must stay inside it. For a supported inference, cite its actual source and explain the inference in `rationale`, rather than inventing a director quote.
 - `requirement_type` and `treatment`: `performance_transition` uses `visible_transition`, `ellipsis`, or `withheld`; `camera_return` uses `continue`, `hold`, or `reset`; `scoped_constraint` and `reference_state` use `preserve`. The treatment records the source-grounded semantic decision, not an automated aesthetic judgment.
 - `rationale`, `preservation_status: preserved`, and `model_facing_carrier`: a list of `{shot_id, role, span}` records quoting exact text within the indicated block. A visible transition needs distinct ordered `baseline`, `transition`, and `result` evidence; ellipsis or withheld response needs `baseline` and `result`, without imposing a transition. A camera return needs `previous_frame` and `return_start`; a continuing move also needs `return_end`. A scoped constraint or reference state needs `constraint` evidence. Use only affected shots; these roles stay internal.
+
+For each material camera shot or phase identified before drafting, repeat `--camera-review SHOT_ID=move` or `--camera-review SHOT_ID=hold` with the trace. Use one `camera_execution` entry per affected block, treatment `move` or `hold`, and two distinct non-overlapping spans in that block. Quote the physical response or support constraint as `mechanism` and its visible consequence or invariant as `screen_result`, in either prose order. Tie them to the cue or ongoing condition in the rationale. Preserve a separate `camera_return` relation when relevant. Simple crop locks still use `scoped_constraint`. In a narrow patch preserve unrelated approved text even if it predates this check. Report inherited weaknesses separately and require fresh execution evidence only for camera behavior in scope.
+
+When a broader recompile must carry an unchanged approved camera passage, pin it **before drafting** with `--camera-baseline PLAN.json` alongside the shot review. This temporary plan gives `approved_prompt` (path relative to the plan), `approved_sha256` (original bytes) and `clauses` (current shot ID → unique exact passage from that approval, using LF for line breaks). Include the protected visual consequence. Keep that passage in its intended shot even if the new trace could justify a weaker choice. Never derive the baseline from the candidate. For changed support, new staging, translation or a reference by analogy, review the surviving intent instead of freezing obsolete words. A local edit still requires §15.1 in full.
 
 The validator checks structure, scope membership, localized text evidence, and protected order. It cannot verify the authenticity or completeness of supplied source excerpts, decide whether ellipsis is artistically correct, or detect every semantic contradiction. The source review remains the compiler's responsibility. Legacy traces remain readable; the new command flag requires this source review for the current applicable compile even if the trace forgot to request it.
 
@@ -1522,6 +1538,7 @@ generation_evidence:
   evidence_status:
   take_disposition:
   changed_variable:
+  sampling_inputs:  # sampling_draw only
   attempt_budget:
     authorized_attempts:
     attempts_used:
@@ -1538,6 +1555,12 @@ generation_evidence:
 Resolve `take_disposition` to exactly one of `accept`, `post_fix`, `local_edit`, `retry`, `rewrite_or_split`, or `do_not_generate`. Prefer `post_fix` or `local_edit` when the generated take is usable and the defect can be repaired without another model generation. Use `retry` only when one named variable can be changed while all unaffected contracts remain fixed. Use `rewrite_or_split` only when scene-local repair is insufficient; any generation-unit boundary change requires explicit director approval. Use `do_not_generate` when further generation is infeasible, unauthorized, outside budget, or no longer the best production action.
 
 For rough-cut feedback, use the actual edit slot and its neighbors to choose the remedy as described in [Diagnosis and repair](craft/diagnosis-repair.md). A reviewed version may use fragments from several takes of the same unit.
+
+On a second miss of the same beat, or divergent results under apparently identical instructions, pause before another wording change. Use the comparison in the craft reference, name the best-supported cause and uncertainty, then propose the least disruptive alternative and a stop condition. For an explicitly authorized unchanged repeat, `changed_variable: sampling_draw` means a fresh sample with the same submitted controls. Never claim control over a hidden seed. Count the draw against the same budget. No failure or comparison grants permission to generate.
+
+Before an authorized retry, check the temporary record with `generation-evidence RECORD.json` (root key `generation_evidence`). Only for a proposed `sampling_draw` retry, compare `generation_evidence.sampling_inputs.previous` with `.planned` in the existing diagnostic. Each contains the submitted UTF-8 `prompt_sha256`, ordered `references` (list of strings identifying actual media versions and roles), `route`, `model`, positive numeric `duration` in seconds, `resolution` (string) and `settings` (mapping with `aspect`, `sound`, other active controls and seed if exposed). Use the same representation for both. Empty references mean confirmed none. If controls are missing, report the gap and leave comparability open. Different durations or media defeat an unchanged comparison even with identical text. Equal declared controls cannot establish what happened inside the model.
+
+When handing off to editorial or the production orchestrator, keep saved, director-selected and used-in-cut statuses separate. Identify the cut version, retained source IDs and ranges, retimes, protected joins and outstanding pickups in its existing record. Protect media used even in part, independently of whole-take selection. Do not infer acceptance, deletion authority or continuity canon from timeline usage. Compare replacement and mixed-source costs as described in the craft reference before proposing a paid remedy.
 
 The attempt budget is finite and explicit. `authorized_attempts`, `attempts_used`, and `attempts_remaining` are non-negative integers with `attempts_remaining = authorized_attempts - attempts_used`; `budget_unit` names what is counted, and `cost_known` records whether price or credit cost is confirmed. Unknown cost must remain visibly unknown and must not be converted into a fabricated estimate. No evidence record may imply unlimited attempts.
 

@@ -1,5 +1,5 @@
 interface:
-  display_name: "Framewright v5.0.0"
+  display_name: "Framewright v5.1.0"
   short_description: "Director-guided storyboard, keyframe, and video prompts"
   default_prompt: "Use $framewright to review my scene, ask the material questions, and save the selected prompt stage."
 
