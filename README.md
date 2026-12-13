@@ -10,7 +10,9 @@ Framewright turns approved director intent, production assets, and shot decision
 
 Framewright is not a one-click filmmaking system and it is not an autonomous AI director. It is a production tool for translating a resolved creative direction into clear, model-facing artifacts.
 
-**v5.2.0** · Codex Skill · Source available
+**v5.2.1** · Codex Skill · Source available
+
+**[v5.2.1](versions/iterations/framewright-v5.2.1-release-report.md)** checks when the audience learns a fact, whether an exchange reads across the cut and where the editor needs extra frames. It scopes character references and separates generated cues from work reserved for post.
 
 **[v5.2.0](versions/iterations/framewright-v5.2.0-release-report.md)** preserves permissions per decision, separates edit positions from generated takes and checks that the requested route matches its review. See the [review checklist](testing/next-local/scoped_work.md). Install the whole package including the [image](skill/framewright/references/image-stages.md) and [verification](skill/framewright/references/review.md) chapters.
 
@@ -64,7 +66,7 @@ Completing one stage may inform a later stage, but it never starts that stage au
 
 ## Current model routes
 
-These are the registered Framewright 5.2.0 routes. Select a listed route for the active artifact and operation.
+These are the registered Framewright 5.2.1 routes. Select a listed route for the active artifact and operation.
 
 ### Image
 
@@ -137,7 +139,7 @@ After installation, invoke the Skill explicitly with `$framewright`.
 
 ## Versioning and development
 
-GitHub `main` is the source of truth for the synchronized current release. The [editable Core](skill/framewright/references/framewright.md) matches the [v5.2.0 archive with linked chapters](versions/releases/framewright-v5.2.0/framewright.md). The [previous v5.1.0 snapshot](versions/releases/framewright-v5.1.0.md) remains available. The [v5.0.0 snapshot](versions/releases/framewright-v5.0.0.md) includes the Profile correction. The [initial v5.0.0 Core](versions/releases/framewright-v5.0.0-initial.md) remains available. The [v4.2.7 snapshot](versions/releases/framewright-v4.2.7.md) preserves an earlier release. The archive includes the [4.2.6 snapshot](versions/releases/framewright-v4.2.6.md), the [4.2.5 snapshot](versions/releases/framewright-v4.2.5.md), the [4.2.4 snapshot](versions/releases/framewright-v4.2.4.md), the [4.2.3 snapshot](versions/releases/framewright-v4.2.3.md), the corrected [4.2.2 snapshot](versions/releases/framewright-v4.2.2.md), and the [initial 4.2.2 snapshot](versions/releases/framewright-v4.2.2-initial.md). The original `v4.2.2` tag preserves the pre-correction release. The `v4.2.1` tag preserves the complete earlier Skill, including its adapters and validator.
+GitHub `main` is the source of truth for the synchronized current release. The [editable Core](skill/framewright/references/framewright.md) matches the [v5.2.1 archive with linked chapters](versions/releases/framewright-v5.2.1/framewright.md). The [previous v5.2.0 archive](versions/releases/framewright-v5.2.0/framewright.md) remains available. The [v5.1.0 snapshot](versions/releases/framewright-v5.1.0.md) remains available. The [v5.0.0 snapshot](versions/releases/framewright-v5.0.0.md) includes the Profile correction. The [initial v5.0.0 Core](versions/releases/framewright-v5.0.0-initial.md) remains available. The [v4.2.7 snapshot](versions/releases/framewright-v4.2.7.md) preserves an earlier release. The archive includes the [4.2.6 snapshot](versions/releases/framewright-v4.2.6.md), the [4.2.5 snapshot](versions/releases/framewright-v4.2.5.md), the [4.2.4 snapshot](versions/releases/framewright-v4.2.4.md), the [4.2.3 snapshot](versions/releases/framewright-v4.2.3.md), the corrected [4.2.2 snapshot](versions/releases/framewright-v4.2.2.md), and the [initial 4.2.2 snapshot](versions/releases/framewright-v4.2.2-initial.md). The original `v4.2.2` tag preserves the pre-correction release. The `v4.2.1` tag preserves the complete earlier Skill, including its adapters and validator.
 
 Promoted releases preserve older snapshots. Experimental candidates may remain isolated on local branches and do not become stable releases until separately approved. Desktop mirror and local-install synchronization are maintainer concerns; they do not change the public Skill interface.
 

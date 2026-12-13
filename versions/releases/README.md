@@ -2,7 +2,7 @@
 
 This directory stores version-numbered Framewright release snapshots and preserved original release bytes.
 
-Current release is [Framewright v5.2.0](framewright-v5.2.0/framewright.md). Open this folder copy for working links to the image and review chapters and craft references. The single-file snapshot preserves the main document bytes. The [v5.1.0 specification](framewright-v5.1.0.md) and [complete v5.1.0 package](https://github.com/jamesltr0701-cell/Framewright/tree/8709294265c33a3e11e5e67a05f042b2f4c02ea3) remain available for rollback.
+Current release is [Framewright v5.2.1](framewright-v5.2.1/framewright.md). The [v5.2.0 archive](framewright-v5.2.0/framewright.md) and [complete v5.2.0 package](https://github.com/jamesltr0701-cell/Framewright/tree/871a996e1ed4f6ddec1d0c4fab03d5a412247fca) remain available. Open the current version folder for working links to the image and review chapters and craft references. The single-file snapshot preserves the main document bytes. The [v5.1.0 specification](framewright-v5.1.0.md) and [complete v5.1.0 package](https://github.com/jamesltr0701-cell/Framewright/tree/8709294265c33a3e11e5e67a05f042b2f4c02ea3) remain available for rollback.
 
 The director explicitly requested the opening-anchor correction without changing v4.2.2. `framewright-v4.2.2.md` therefore reflects that correction; `framewright-v4.2.2-initial.md` and the existing `v4.2.2` tag preserve the original release. That correction carries forward into v4.2.3. This was a bounded exception to the normal immutable-snapshot policy, not a tag rewrite.
 

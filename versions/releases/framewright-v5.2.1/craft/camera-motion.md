@@ -1,0 +1,33 @@
+# Camera, action, and performance — Framewright craft reference
+
+Read the relevant section for integrated camera movement, performance or still-image optics (Core §§8.4–8.6 and 8.11). Use the approved Spine and the selected adapter.
+
+## Distinguish the movements that look similar in words
+
+Describe the operator’s path, where the lens looks, and how the subject moves relative to the frame when the difference matters. In a fall with a camera roll, world verticals turn while the body keeps its specified direction. In a rising orbit around a turning figure, changing height and background parallax reveal whether camera and body rotations cancel. For a tighter view, distinguish approach, zoom, crop and focus.
+
+Handheld may remain in place. For a chosen observation, give the event and the actual change in the frame. In a pursuit or impact, a subject may slip out of frame and return as the operator catches up. Preserve deliberate occlusion, a withheld contact, or an approved fixed view.
+
+Compare the same pause at a doorway. Under strong handheld observation the operator brakes late, a cheek grazes the edge and a corrective reframe recovers the eyes. With a floating Steadicam choice the operator glides laterally past the stop, the near jamb clears the cheek against a level distant wall. With a locked frame the jamb stays pinned as the actor steps into the gap. Choose only the directed behavior. A readable hold can retain breathing movement if support allows it. Do not force a new move, shake or focus hunt at every beat.
+
+## Check still-frame optical relationships when they matter
+
+For a locked crop, compression or focus hierarchy, establish viewpoint and foreground–subject–background spacing. At a fixed viewpoint, focal length and cropping change framing while perspective stays the same. Holding subject size while changing perspective requires moving the camera. Aspect ratio alone specifies neither sensor size nor anamorphic optics.
+
+Check supplied focal length and distance against format and desired shot size. Ask about incompatible director locks; correct an inferred number yourself. If the format is unknown, describe the required relative sizes and crop. Specify what must be sharp and which other layers remain recognizable. A nearby background can remain legible with a long lens. Separate perspective exaggeration, edge projection, optical distortion and generated geometry errors before proposing a repair.
+
+## Couple action to camera coverage
+
+Derive reverse views, over-the-shoulder foregrounds and widened frames from world positions. If A sits by the wall and B by the window, reversing the camera reverses their screen order while both keep their seats. Check the location of their common target as well as their backgrounds. Distinguish anatomical side from screen side.
+
+Keep concurrent actions concurrent. When a garment or device comes off, show the required release, separation, body state and destination in order; intermediate steps can stay offscreen. For a recoil, protect the meaningful contact, abrupt change of momentum or settling. A precise force or speed needs a production source. The actor may stop while existing rain, breath or camera motion continues into the cut.
+
+## Performance without a gesture template
+
+Choose a readable action at the actual shot size and time it to what the character hears, realizes or does. A comic realization might bring one finger up as speech begins. A guarded one might interrupt a hand already working. Check that the hand is free and in frame. If the director locked a tiny gesture in a distant shot, surface the conflict. If you chose it, use a readable equivalent.
+
+Preserve the transition when the audience needs it: the smile can survive the news for a beat before fading. Allow listeners to keep working, finish a breath or withhold a response according to the scene. Give different people their own timing. For ordinary movement, let visible fabric, hair and balance follow the action without detailing every secondary motion. Specify a strand blocking an eye, the weight of a wet garment, or the release of a strap only when it changes performance, visibility or continuity. Respect deliberate stillness, ritual, simultaneous action and empty frames.
+
+## Translate and compress without redesigning
+
+After compression or a local revision, read the affected shot against the approved action and camera choice. Check the timing of a response, what remains legible, and the landing or purposeful loss. If the model cannot carry the combination, return the smallest material choice to the director. Preserve the existing generation-unit boundary.
