@@ -1,6 +1,6 @@
 ---
 project_name: "Framewright"
-version: "5.2.0"
+version: "5.2.1"
 author: "Tairan Li"
 language: "en" # Language of this specification. Prompt prose follows §8.7.
 compiler_mode: "asset_aware_storyboard_to_video"
@@ -102,6 +102,8 @@ Each tracked accepted artifact must resolve one stable artifact identity, stage,
 ### Authoritative Source Loading and Reuse
 
 Do not mechanically re-read unchanged sources. Load the applicable Core sections and the selected route. Restore missing context after a change, conflict, interruption or compaction. Expand an uncertain reading until resolved. Never infer that remembered approvals or asset versions are current.
+
+For coordinated work use the supplied scope, source revision, changes and retained decisions, authorization and stopping point. Reuse confirmed facts. Project-selected preferences guide open choices only. Keep private notes and paths out of generated artifacts.
 
 The linked chapters are part of Core, not separate compiler sources. For Storyboard, Shot Plate or Keyframe work read the applicable [image stages](image-stages.md) including §§8.2–8.3 and 11–12. For local edits, node handoff, scoped evidence or actual results read the applicable [review rules](review.md) (§§15–16).
 
@@ -227,6 +229,8 @@ Translate internal IDs into natural role names before saving.
 ### 8.2.3 Shot Design and Editorial Logic
 
 For each shot identify the visible start, what changes, what viewers should read and where it cuts or holds. Resolve blocking and causal state first. In a proposal name the action, framing, camera response and any dialogue. Preserve required proof. Where visibility is open, a glance or sound can keep the source offscreen. Keep shot identifiers and editorial labels out of clean prose unless the adapter requires markers.
+
+When the script locks a reveal, separate what each character knows from what the audience may infer before, at and after the cut. Find the first retained picture or sound that proves the required fact or relationship. Can it be read at that scale, for that long? Check earlier reflections, text, reactions and sound for leaks. Preserve deliberate uncertainty. A discarded setup or trim cannot carry the only proof.
 
 - Every committed shot has one clear editorial function: establish, orient, delay, reveal, prove contact, transfer attention, intensify pressure, release, aftermath, or another equally specific job. An explicitly accepted removable blocking setup may instead have a production function, with its intended removal recorded in the existing generation strategy or handoff.
 - When staged reveal, gaze transfer, background information, emotional attention, or an object becoming legible matters, resolve one attention flow: `entry -> delay or obstruction -> principal read -> residual focus`. Compile it into framing, action order, eye-line, reveal, or rhythm; never print the chain as workflow language.
@@ -444,6 +448,8 @@ Before recommending any deletion, merge, or generation-unit split, run Structura
 
 Before committing a generation or pickup, rehearse both known joins at the intended **retained** frames. Prefer the actual cut, then accepted footage, then the plan. Compare the outgoing action phase, direction, attention and sound against the incoming first usable instant. Identify what new information or motion earns the cut. If the group is already running, enter mid-stride instead of staging a second launch. Check for a repeated gesture, missing completion, adjacent near-duplicate framing or unexpected pause, allowing an intentional overlap or jump. Count necessary handles outside the retained action. If a join is uncertain, state the assumption in the handoff. Correct only unlocked beats. An editorial unit can contain multiple approved generations, each with its own usable in and out.
 
+For a consequential exchange, follow the action through completion and receipt across the cut. A hand releasing a key proves release. Fingers closing around it can prove receipt in the same frame. For a warning, distinguish hearing it from understanding or acting on it. Show only the response the story requires. Match the object, hand, eyeline and travel direction from the new viewpoint. Preserve a directed interruption, unseen recipient or cut on motion. Allow enough lead-in or follow-through on the source side that needs trimming. A generated internal cut supplies no hidden handles. If a required overlap is unavailable, flag the affected join and propose the smallest feasible change.
+
 Use semantic relative timing by default. Describe rhythm through causal, relational language such as `briefly`, `after the hesitation registers`, `the hold outlasts the earlier beats`, `without rushing the reaction`, `as the camera settles`, `during recovery`, or `before recommitment`.
 
 - During textual shot planning, estimate the time of the material shots or phases when it affects pace, fit, or a cut. Estimate dialogue at its intended delivery, including pauses. Include essential action, comprehension and usable cut room. Count simultaneous action, speech and camera movement once, then add what must happen in sequence. Use a rough estimate or range unless measured. When a fast beat carries a long allocation, check what visibly changes and where the cut earns its place. Compress dead space first and keep necessary contact, recovery, pauses, and reactions readable.
@@ -519,6 +525,8 @@ Use one compact sound contract:
 - generate scene-appropriate environmental ambience;
 - generate synchronized diegetic, practical, and action sound effects for visible events;
 - do not generate music, score, soundtrack, song, melody, or rhythmic musical accompaniment.
+
+Explicit post assignments override these defaults for the assigned elements. Separate generated cues, supplied sync and finishing work in the existing plan. For sound starting before or continuing past a picture cut, locate the cue once and protect its timing across both sides. Keep post-only voices, effects and graphics out of generation. Direct the needed picture, silence or clean space instead. If a later overlay carries the reveal, reserve readable space and time and identify that dependency at handoff. Do not count it as delivered by the raw picture.
 
 Do not use sound categories to change scoped permissions, rhythm, active stage, or generation-unit boundaries. A target adapter may manage audio-material authority and preserve / remove / replace policy only when the director explicitly requests that sound scope.
 
@@ -613,6 +621,7 @@ rejected_or_unused
 Rules:
 
 - Material order alone has no meaning.
+- Bind character sources to the approved person, age or story state, asset revision and applicable beats. Check face, body, wardrobe, gesture and voice permissions separately when they differ. A pose-only example cannot supply a face. A later likeness cannot silently stand in for an earlier one. If a required source is missing or conflicts, isolate the dependent work and identify the gap.
 - Approval does not automatically mean attachment.
 - Attachment does not automatically grant full authority.
 - References never silently override explicit direction.
@@ -803,6 +812,8 @@ Use one distinct output slug per director-declared unit.
 
 For a routine revision give the file link, actual change and a material watch point if needed. On a new job or changed setup include applicable Run Card facts once: target and route, generation strategy, controls, duration and aspect, uploads, outstanding risks and any material assumption. Consolidate shared settings across a batch. For active or changed bindings show `PROMPT MARKER | ASSET LOCATOR | RESPONSIBILITY` using native markers. Reuse a verified unchanged mapping by reference unless another operator needs a standalone handoff. Never hide a required setup step, actual conflict or price uncertainty. Do not create a separate recovery handoff, task capsule, checkpoint wrapper, or automatic summary file.
 
+For coordinated delivery return the actual version, covered scope, result link, next step within authority, stop and any blocker in the same reply. When needed, name the retained range, essential read, handles and outstanding sound or post task. Distinguish planned coverage from verified footage. Editorial reviews the returned media and usable ranges. Framewright retains prompt compilation. No automatic tool invocation.
+
 For Seedance node substitutions and §15.1 local edits use [review rules](review.md). Build local revisions from the pinned approved bytes. Every byte outside the authorized edits must survive.
 
 ## 16. Validation
@@ -835,6 +846,7 @@ Before drafting the Video Prompt, derive current obligations from the original d
 
 - For a material camera behavior, ask what changes against a visible reference if only the actor moves and the camera stays locked. For a hold, ask what should remain fixed while action develops. Mentally remove style labels and compare the physical response, framing or focus change and landing with the last approved treatment for the same setup. Check the operative beat, especially after a transition into a long hold. A visible response in the opening cannot cover an unintended freeze later. Keep the approved intensity and readability. Equivalent first-draft wording is fine. Local edits follow §15.1.
 - For a fixed-position interaction across views, compare seat, target, viewpoint and background in the approved geography. Use `reference_state` or `scoped_constraint`. For a locked entrance or exit, the scoped evidence must include the required crossing and completion.
+- Where a cut carries a locked fact, replay only the retained picture and sound in order. Test the last instant before disclosure and the first instant that must settle it. Check any earlier cue and any post dependency separately. Use existing scoped evidence for material shot-local clauses. A matching span alone cannot rule out an early disclosure elsewhere. Apply these checks selectively without a fixed shot count or per-shot form.
 - At final readback, compare each obligation to the action, timing and framing in **that shot**. An overall style label or the right clause in a different shot cannot prove the relation. In a dialogue- or performance-only edit, preserve independent camera wording verbatim. If another camera cue would now conflict, identify it for the director. Rebind trace spans to the staged text and apply the §15.1 byte check.
 
 For these material relations follow the shot-local evidence format in [review rules](review.md), including `--source-review`, `--camera-review` and, for literal carryover, `--camera-baseline`. A passing check cannot establish artistic fidelity.
