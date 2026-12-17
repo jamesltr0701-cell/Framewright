@@ -29,6 +29,12 @@ registered_targets:
     profile: kling_4_0.md
     overflow_language_strategy: lossless_zh_payload
     prompt_budget_unit: tokens
+  kling_4_5_preview:
+    serialization_owner: framewright_adapter_kling_4_5_preview
+    adapter_id: kling_4_5_preview
+    profile: kling_4_5_preview.md
+    overflow_language_strategy: lossless_zh_payload
+    prompt_budget_unit: tokens
   happywan:
     serialization_owner: framewright_adapter_happywan
     adapter_id: happywan
