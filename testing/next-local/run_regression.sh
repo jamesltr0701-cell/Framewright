@@ -17,6 +17,7 @@ fi
   --profile "$REPO_ROOT/skill/framewright/references/runtime_profiles/seedance_2_5.md" \
   --profile "$REPO_ROOT/skill/framewright/references/runtime_profiles/minimax_h3.md" \
   --profile "$REPO_ROOT/skill/framewright/references/runtime_profiles/kling_4_0.md" \
+  --profile "$REPO_ROOT/skill/framewright/references/runtime_profiles/kling_4_5_preview.md" \
   --profile "$REPO_ROOT/skill/framewright/references/runtime_profiles/happywan.md" \
   --image-profile "$REPO_ROOT/skill/framewright/references/keyframe_profiles/midjourney_v8_2.md" \
   --image-profile "$REPO_ROOT/skill/framewright/references/keyframe_profiles/gpt_image_2_5.md" \
@@ -32,6 +33,7 @@ PYTHONDONTWRITEBYTECODE=1 "$PYTHON_BIN" "$SCRIPT_DIR/test_local_edit.py"
 PYTHONDONTWRITEBYTECODE=1 "$PYTHON_BIN" "$SCRIPT_DIR/test_spatial_source_review.py"
 PYTHONDONTWRITEBYTECODE=1 "$PYTHON_BIN" "$SCRIPT_DIR/test_edit_delivery.py"
 PYTHONDONTWRITEBYTECODE=1 "$PYTHON_BIN" "$SCRIPT_DIR/test_kling_4_0.py"
+PYTHONDONTWRITEBYTECODE=1 "$PYTHON_BIN" "$SCRIPT_DIR/test_kling_4_5_preview.py"
 PYTHONDONTWRITEBYTECODE=1 "$PYTHON_BIN" "$SCRIPT_DIR/test_happywan.py"
 PYTHONDONTWRITEBYTECODE=1 "$PYTHON_BIN" "$SCRIPT_DIR/test_recorded_dialogue.py"
 

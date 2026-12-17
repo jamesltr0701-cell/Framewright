@@ -4,7 +4,7 @@ Read the relevant section for integrated camera movement, performance or still-i
 
 ## Distinguish the movements that look similar in words
 
-Describe the operator’s path, where the lens looks, and how the subject moves relative to the frame when the difference matters. In a fall with a camera roll, world verticals turn while the body keeps its specified direction. In a rising orbit around a turning figure, changing height and background parallax reveal whether camera and body rotations cancel. For a tighter view, distinguish approach, zoom, crop and focus.
+Plan the camera path, lens direction and subject movement separately when the difference matters. In the final prompt describe the visible change directly. For example, the frame slides sideways, a near shoulder clears and focus lands on the pair beyond. Keep an implied operator out of the cast. Retain a photographer who actually belongs in the scene. In a fall with a camera roll, world verticals turn while the body keeps its specified direction. In a rising orbit around a turning figure, changing height and background parallax reveal whether camera and body rotations cancel. For a tighter view, distinguish approach, zoom, crop and focus.
 
 Handheld may remain in place. For a chosen observation, give the event and the actual change in the frame. In a pursuit or impact, a subject may slip out of frame and return as the operator catches up. Preserve deliberate occlusion, a withheld contact, or an approved fixed view.
 

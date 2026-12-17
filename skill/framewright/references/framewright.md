@@ -1,6 +1,6 @@
 ---
 project_name: "Framewright"
-version: "5.2.1"
+version: "5.2.2"
 author: "Tairan Li"
 language: "en" # Language of this specification. Prompt prose follows §8.7.
 compiler_mode: "asset_aware_storyboard_to_video"
@@ -15,6 +15,7 @@ video_target_models:
   - "Seedance 2.5"
   - "MiniMax H3"
   - "Kling 4.0"
+  - "Kling 4.5 Preview"
   - "HappyWan Standard"
 output_stages:
   - "storyboard"
@@ -234,6 +235,7 @@ When the script locks a reveal, separate what each character knows from what the
 
 - Every committed shot has one clear editorial function: establish, orient, delay, reveal, prove contact, transfer attention, intensify pressure, release, aftermath, or another equally specific job. An explicitly accepted removable blocking setup may instead have a production function, with its intended removal recorded in the existing generation strategy or handoff.
 - When staged reveal, gaze transfer, background information, emotional attention, or an object becoming legible matters, resolve one attention flow: `entry -> delay or obstruction -> principal read -> residual focus`. Compile it into framing, action order, eye-line, reveal, or rhythm; never print the chain as workflow language.
+- When attention differs, decide when the participants, bystanders and audience notice or understand the event. Coordinate scale, frame position, gaze, surrounding activity and sound. A private gesture can remain visible while applause continues for someone else. A public mishap can draw a gasp at contact and laughter only after recovery. Preserve the intended delay or uncertainty.
 - In open structure, combine or drop redundant coverage only when no reveal, relationship, proof, rhythm or transition is lost. Respect montage, ritual, repetition, nonlinear order and held observation. Flag risks in locked shots without redesigning them.
 
 - Preserve trigger, movement, contact, and result; start state and end state; geography and screen direction; count-sensitive entities; and explicit user camera choices.
@@ -406,6 +408,8 @@ Run this gate on the provisional spine before freezing it or generating any prom
 
 For an open plan, start with one generation unit per uninterrupted scene in its main playing space. Keep it together when the action is playable within the selected route and the necessary spatial and material states can coexist. Views through the same space or a planned move across a threshold can belong to one continuous beat. A repeated location in a later dramatic scene does not make those scenes one unit.
 
+For a first proposal, test the whole playable scene before listing sources. Try it against the time available, then check spatial resets, concurrent obligations and independent coverage. A change in dramatic purpose, ordinary reverse angle or adjacent space reached in action is weak evidence for a new source. A reverse that needs an incompatible background or many fixed identities in precise positions can change the decision. Count what must hold together at the same instant. Resolve sequential changes under §9 first. Image and state counts alone decide nothing beyond actual route limits.
+
 Assess:
 
 - readable duration;
@@ -426,6 +430,8 @@ When objectives conflict, derive a scene-local Experience Priority Stack from th
 Use the selected adapter's qualified duration ceiling. Estimate the playable scene itself from its actions, state changes, dialogue, sound, cuts and reference load. A higher ceiling grants no boundary change.
 
 If one unit is practical, propose or keep that unit without adding a decision gate.
+
+At each proposed break compare the cost of staying together with what a restart must recreate, including movement phase, contact, identity, geography and sound. Keep the boundary only for a concrete advantage or constraint. Explain that trade briefly where it matters. If the action itself is physically impossible, identify the intended effect, offer a playable alternative and leave a change of meaning or locked action for approval. Continue independent authorized work.
 
 If splitting would materially improve execution:
 
@@ -449,6 +455,8 @@ Before recommending any deletion, merge, or generation-unit split, run Structura
 Before committing a generation or pickup, rehearse both known joins at the intended **retained** frames. Prefer the actual cut, then accepted footage, then the plan. Compare the outgoing action phase, direction, attention and sound against the incoming first usable instant. Identify what new information or motion earns the cut. If the group is already running, enter mid-stride instead of staging a second launch. Check for a repeated gesture, missing completion, adjacent near-duplicate framing or unexpected pause, allowing an intentional overlap or jump. Count necessary handles outside the retained action. If a join is uncertain, state the assumption in the handoff. Correct only unlocked beats. An editorial unit can contain multiple approved generations, each with its own usable in and out.
 
 For a consequential exchange, follow the action through completion and receipt across the cut. A hand releasing a key proves release. Fingers closing around it can prove receipt in the same frame. For a warning, distinguish hearing it from understanding or acting on it. Show only the response the story requires. Match the object, hand, eyeline and travel direction from the new viewpoint. Preserve a directed interruption, unseen recipient or cut on motion. Allow enough lead-in or follow-through on the source side that needs trimming. A generated internal cut supplies no hidden handles. If a required overlap is unavailable, flag the affected join and propose the smallest feasible change.
+
+For a locked edit, add exact retained ranges at the source timebase before rounding, then include required handles and removable material. Round up only the final request to a supported duration. Never trim a locked frame to fit. Keep the primary plan feasible at supplied edit points. If moving a complete beat to a neighbor would help, check both joins, lost overlap and the new setup. Never assign a guessed timecode to an unseen internal cut. When the fit depends on that cut, keep the known split and give the action and allowable cut window as a conditional improvement. If no known split works, flag the missing timing. Do not bundle unrelated setups merely to use spare seconds. For a locked continuous shot that cannot fit, surface the conflict.
 
 Use semantic relative timing by default. Describe rhythm through causal, relational language such as `briefly`, `after the hesitation registers`, `the hold outlasts the earlier beats`, `without rushing the reaction`, `as the camera settles`, `during recovery`, or `before recommitment`.
 
@@ -621,6 +629,7 @@ rejected_or_unused
 Rules:
 
 - Material order alone has no meaning.
+- At a material change specify when the outgoing reference stops, when its replacement begins and which attributes persist. Removing a helmet reveals the face while the uniform remains until the later wardrobe cut. If conditioning still mixes states, use actual evidence or an identified incompatibility to reconsider the boundary.
 - Bind character sources to the approved person, age or story state, asset revision and applicable beats. Check face, body, wardrobe, gesture and voice permissions separately when they differ. A pose-only example cannot supply a face. A later likeness cannot silently stand in for an earlier one. If a required source is missing or conflicts, isolate the dependent work and identify the gap.
 - Approval does not automatically mean attachment.
 - Attachment does not automatically grant full authority.
@@ -688,6 +697,8 @@ Plan three things in order:
 
 For example, three returns to a waiting face may come from one continuous reaction. Three different inserts may need separate takes. Propose that mapping before spending. Count the reaction source once, count each retained part at its edit duration and exclude discarded handles from screen time. A pickup can replace only a missing range. Keep the surrounding approved material.
 
+Apply §8.9 to the first grouping as well as revisions. In a montage, separate repeated source actions from the order of their uses. Check that usable ranges cover every position without counting a handle twice or replaying a unique event.
+
 Resolve one strategy per approved job. Use `single_shot_continuous` for an uninterrupted take, `edited_sequence_single_generation` for a generated sequence with cuts, or `shot_by_shot` for one isolated shot in separately generated coverage. Mix strategies across jobs. Recommend a grouping when open. Ask only if the unresolved grouping changes material scope, cost, references or editability. No automatic split based on model duration.
 
 For `edited_sequence_single_generation`, one Video Prompt covers every committed shot and cut in the unit. Keyframes are optional and low-priority because ordered keyframes describe major states, not edit boundaries. A full Storyboard may become a runtime structural reference only when the selected target has current explicit support and the director separately admits it; otherwise it remains planning-only.
@@ -734,7 +745,7 @@ Resolve support separately from texture, performance energy, lens and focus. App
 
 Every registered target, including Seedance 2.0, uses one formal subordinate adapter. The adapter receives the approved IR read-only, qualifies target-specific feasibility, and serializes one clean prompt. It may choose target syntax, block order, native material notation, route fields, compression tactics, and model-specific execution wording. It may not originate or change directing intention, directorial voice, scene structure, endpoint purpose, reference authority, continuity, generation-unit boundaries, or any director lock. If the IR is incomplete or incompatible, the adapter returns a compact conflict to Core instead of repairing creative meaning itself.
 
-Use the scalar owner, adapter ID and profile path from the selected registry row. Read the shared requirements and applicable route sections of that profile before target-specific feasibility or serialization. HappyWan Standard, Seedance 2.5, MiniMax H3 and Kling 4.0 require explicit target selection; clarify an ambiguous “H3”. Kling 4.0 Flash is outside the Standard 4.0 route. The adapter owns its route, syntax, material notation and execution limits.
+Use the scalar owner, adapter ID and profile path from the selected registry row. Read the shared requirements and applicable route sections of that profile before target-specific feasibility or serialization. HappyWan Standard, Seedance 2.5, MiniMax H3, Kling 4.0 and Kling 4.5 Preview require explicit target selection. Clarify an ambiguous “H3” or “Kling”. Preview uses its own Keyframes web contract. Kling 4.0 Flash is outside the Standard 4.0 route. The adapter owns its route, syntax, material notation and execution limits.
 
 If the director requests an unregistered target model, stop before prompt compilation and ask for a supported target or an explicitly approved future adapter iteration. Do not route an unsupported model through a hidden Core dialect, a platform serializer, or the nearest available adapter.
 

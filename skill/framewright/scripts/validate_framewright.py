@@ -143,7 +143,7 @@ ENDPOINT_PURPOSES = {
     "edit_point",
     "reveal_or_payoff",
 }
-NATIVE_BINDING_ADAPTERS = {"seedance_2_0", "seedance_2_5", "minimax_h3", "kling_4_0", "happywan"}
+NATIVE_BINDING_ADAPTERS = {"seedance_2_0", "seedance_2_5", "minimax_h3", "kling_4_0", "kling_4_5_preview", "happywan"}
 GENERATION_STRATEGIES = {
     "single_shot_continuous",
     "edited_sequence_single_generation",
@@ -205,6 +205,7 @@ OWNERSHIP_PROMPT_TERMS = (
     "framewright_adapter_seedance_2_5",
     "framewright_adapter_minimax_h3",
     "framewright_adapter_kling_4_0",
+    "framewright_adapter_kling_4_5_preview",
     "framewright_adapter_happywan",
 )
 PLATFORM_SERIALIZER_KEY_RE = re.compile(
@@ -389,6 +390,7 @@ def ownership_validation_required(data: dict[str, Any]) -> bool:
             "seedance25",
             "minimax_h3",
             "kling40",
+            "kling45_preview",
         )
     )
 
@@ -459,7 +461,7 @@ def validate_serialization_ownership(
         errors.append(issue("generic_handle_forbidden", "The selected adapter requires native material mentions or labels instead of {{HANDLE}}."))
     contract_keys = {
         "seedance20": "seedance_2_0", "seedance25": "seedance_2_5", "minimax_h3": "minimax_h3",
-        "kling40": "kling_4_0", "happywan": "happywan",
+        "kling40": "kling_4_0", "kling45_preview": "kling_4_5_preview", "happywan": "happywan",
     }
     contract = data.get("adapter_profile_contract")
     embedded = any(adapter == expected_adapter and isinstance(data.get(key), dict)
@@ -1590,6 +1592,58 @@ def vocal_event_matches_reaction(event: dict[str, Any], reaction: dict[str, Any]
     )
 
 
+def validate_kling45_preview(q: Any, prompt: str) -> list[dict[str, Any]]:
+    """Qualify the Preview web workspace. Frame slots carry no Omni handles."""
+    if not isinstance(q, dict):
+        return [issue("kling45_contract_missing", "Supply the Kling 4.5 Preview web qualification.")]
+    errors = []
+
+    def reject(code: str, message: str, **context: Any) -> None:
+        errors.append(issue("kling45_" + code, message, **context))
+
+    fields = {"explicit_target_selection", "entry", "task", "duration_seconds",
+              "resolution", "aspect_ratio", "input_bindings", "prompt_token_count"}
+    if set(q) - fields:
+        reject("unsupported_control", "Use only verified Preview web controls.")
+    if q.get("explicit_target_selection") is not True:
+        reject("target_not_explicit", "Select Kling 4.5 Preview explicitly.")
+    if q.get("entry") != "keyframes" or q.get("task") != "generate":
+        reject("entry_invalid", "Preview web supports generation in Keyframes only.")
+    duration = q.get("duration_seconds")
+    if type(duration) is not int or not 3 <= duration <= 45:
+        reject("duration_invalid", "Select a whole number of seconds from 3 through 45.")
+    if q.get("resolution") not in ("480p_draft", "1080p"):
+        reject("resolution_invalid", "Select 480p Draft or 1080p.")
+    if q.get("aspect_ratio") not in ("Auto", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"):
+        reject("aspect_invalid", "Select a supported Preview web aspect ratio.")
+    count = q.get("prompt_token_count")
+    if count is not None and (type(count) is not int or not 1 <= count <= 16_000):
+        reject("token_limit", "A measured Kling count must be between 1 and 16,000 tokens.")
+    if re.search(r"@(?:Image|Video|Audio|Voice|Element|图片|图像|视频|音频|主体|声音)\s*\d+", prompt, re.I):
+        reject("mention_invalid", "Preview web uses frame slots without numbered asset mentions.")
+
+    bindings = q.get("input_bindings")
+    if not isinstance(bindings, list) or len(bindings) > 2:
+        reject("bindings_invalid", "Supply an ordered list of zero, one or two frame images.")
+        return errors
+    required = ("material_key", "allowed_authority", "denied_authority")
+    allowed = {"kind", "role", "size_mb", "aspect_ratio", *required}
+    for index, item in enumerate(bindings):
+        role = ("first_frame", "last_frame")[index]
+        if (not isinstance(item, dict) or item.get("kind") != "image"
+                or item.get("role") != role or set(item) - allowed):
+            reject("slot_invalid", "Bind only a first image followed by an optional last image.", index=index)
+            continue
+        if not all(isinstance(item.get(k), str) and item[k].strip() for k in required):
+            reject("authority_missing", "Identify each frame and its scoped authority.", index=index)
+        size, ratio = item.get("size_mb"), item.get("aspect_ratio")
+        if size is not None and (type(size) not in (int, float) or not 0 < size <= 30):
+            reject("media_size", "Each image must fit the 30 MB limit.", index=index)
+        if ratio is not None and (type(ratio) not in (int, float) or not 0.4 <= ratio <= 2.5):
+            reject("media_aspect", "Use an image width/height from 2:5 through 5:2.", index=index)
+    return errors
+
+
 def validate_happywan(q: Any) -> list[dict[str, Any]]:
     if not isinstance(q, dict):
         return [issue("happywan_contract_missing", "Supply the HappyWan qualification in the current trace.")]
@@ -1627,7 +1681,7 @@ def validate_compile_trace(data: dict[str, Any], camera_shots: list[str] | None 
         errors.extend(
             validate_prompt_text(
                 prompt,
-                int(data.get("character_limit", max(len(prompt), 1) if data.get("adapter_id") == "kling_4_0" else 10_000)),
+                int(data.get("character_limit", max(len(prompt), 1) if data.get("adapter_id") in ("kling_4_0", "kling_4_5_preview") else 10_000)),
                 data.get("native_bindings"),
             )
         )
@@ -1667,6 +1721,11 @@ def validate_compile_trace(data: dict[str, Any], camera_shots: list[str] | None 
 
     if data.get("adapter_id") == "kling_4_0" or "kling40" in data:
         errors.extend(validate_kling40(data.get("kling40"), prompt if isinstance(prompt, str) else ""))
+
+    if data.get("adapter_id") == "kling_4_5_preview" or "kling45_preview" in data:
+        errors.extend(validate_kling45_preview(data.get("kling45_preview"), prompt if isinstance(prompt, str) else ""))
+        if "recorded_dialogue" in data or data.get("native_bindings"):
+            errors.append(issue("kling45_reference_invalid", "Preview web has no recorded voice or Omni input pool."))
 
     if data.get("adapter_id") == "happywan":
         errors.extend(validate_happywan(data.get("happywan")))
@@ -2576,6 +2635,8 @@ def validate_video_prompt_path(
         errors.append(issue("source_review_missing", "--source-review requires a current-scope --trace."))
     if recorded_dialogue and trace_path is None:
         errors.append(issue("recorded_dialogue_missing", "--recorded-dialogue requires a current-scope --trace."))
+    if adapter_id == "kling_4_5_preview" and trace_path is None:
+        errors.append(issue("kling45_contract_missing", "Preview requires --trace with kling45_preview qualification."))
     if adapter_id == "kling_4_0" and trace_path is None:
         errors.append(issue("kling_contract_missing", "Kling validation requires --trace with current kling40 qualification."))
     if trace_path is not None:
@@ -2600,6 +2661,8 @@ def validate_video_prompt_path(
                                  for key in ("target_model", "serialization_owner", "adapter_id"))
             if adapter_id == "happywan" and owner_mismatch:
                 errors.append(issue("happywan_trace_owner_mismatch", "HappyWan trace ownership must match the selected target."))
+            if adapter_id == "kling_4_5_preview" and owner_mismatch:
+                errors.append(issue("kling45_trace_owner_mismatch", "Preview trace ownership must match the selected target."))
             if adapter_id == "kling_4_0" and owner_mismatch:
                 errors.append(issue("kling_trace_owner_mismatch", "Kling trace ownership must match the command's selected target."))
             if recorded_dialogue and "recorded_dialogue" not in trace:
