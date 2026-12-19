@@ -1,8 +1,16 @@
 # Framewright
 
-<p align="center"><img src="docs/public-release/assets/framewright-hero-banner.png" alt="Framewright — director-steered cinematic compiler" width="100%"></p>
+<p align="center"><img src="docs/public-release/assets/framewright-hero-banner.png" alt="Framewright — Shot design and prompt compilation" width="100%"></p>
+
+[Wright Family](https://github.com/jamesltr0701-cell/Wright-Family)　·　[简体中文](README.zh-CN.md)
 
 > A director-steered, asset-aware, intent-preserving cinematic compiler for AI filmmaking.
+
+## Try a scene
+
+```text
+$framewright Plan the handoff in three shots. Keep 407 hidden until the clerk turns the tag. Show me the cut points before writing video prompts.
+```
 
 **You direct. Framewright compiles.**
 
