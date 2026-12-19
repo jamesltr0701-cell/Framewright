@@ -1,6 +1,6 @@
 ---
 project_name: "Framewright"
-version: "5.2.2"
+version: "5.3.0"
 author: "Tairan Li"
 language: "en" # Language of this specification. Prompt prose follows §8.7.
 compiler_mode: "asset_aware_storyboard_to_video"
@@ -142,6 +142,8 @@ For artifact compilation, if all material choices were supplied, confirm only an
 
 ### Approved Compile Boundary
 
+For a coordinated production, plan authorized GUs and text shots early. Work backwards from what each camera must see to the smallest art request (§6). Formal compilation waits for the locked revision, approved actual materials or explicit text-only decisions, shot scope and role mapping. Reconcile those against the current plan before serializing. This adds no approval ceremony to an independent brief.
+
 While consequential choices remain unresolved, inspect the sources and offer provisional advice only. Once the plan, stage, applicable permissions, model and materials are resolved, compile directly on request. Reopen only the affected conflict, unsupported route, missing source, scope or safety issue. Approval of a plan alone never starts a generation.
 
 ## 4. Inputs
@@ -158,6 +160,10 @@ Resolve authority per decision, even within one shot. No mandatory global mode, 
 - Example: keep the first three shots verbatim, design the fourth, and evaluate whether the fifth earns its place. Keep shot five in the plan pending a decision. Reopen only the choice that changes.
 
 ## 6. Visual strategy
+
+Use the proposed shot as a virtual scout. Derive casting needs (identity, state, body, back or hands), location views (axis, lens side, sightlines and visible backgrounds) and props (scale, contact face and working states) from the action. Reuse what is already readable. After selection walk the blocking through the actual views. A side master cannot prove the reverse background. Request another view only for a material gap. Reopen staging with the director when the space offers a better shot or defeats the plan. Keep the approved version until a change is chosen.
+
+For a staged shoot select a demonstration GU per scene that actually tests space, performance and photography. Respect an explicit change of scope. A proposed prompt or completed render cannot establish the baseline. After director acceptance of a specific take, carry forward only the observed positions, looks, camera behavior and prop states that matter. Recheck dependent shots, references, cuts and technical choices against that take before releasing further work. A changed master, take, plan or blocking invalidates affected checks. Park unresolved dependents while independent planning continues.
 
 Use one viewing premise. Decide what the viewer knows or feels, why the camera stays or cuts, whether the action can play and join, and which prior decision must survive. Rhythm can change within a scene. Let a conversation turn kinetic without imposing a new category. Motivate departures from an established pattern by what changes for the viewer. For connected units carry scale, movement, lighting and sound forward where they matter. Do not imitate a named living director. Translate references into observable choices under §3.4.
 
@@ -264,6 +270,8 @@ In one edited generation, an accepted retained or removable blocking anchor is t
 Keep the production role, suggested removal, and generated-versus-retained timing in the assistant-facing handoff. Compile only executable framing, spatial relations, action, timing, and sound into the clean prompt; never print `placeholder`, trim instructions, or workflow labels as model-facing content.
 
 ### 8.4 Dramatic Camera Language
+
+Protect hard camera direction twice. Start the Generation Goal or native equivalent with the applicable behavior and its visible effect (§13.1). In each affected shot keep the actual mechanism and screen result after compression. For handheld following specify body mechanics, relative distance, action trigger and landing. See [camera and motion](craft/camera-motion.md) for the physical check. Keep fixed, floating, aerial, graphic and exempt shots within their own direction.
 
 Every inferred or improved camera choice needs a dramatic, geographic, informational, continuity, or graphic function.
 
@@ -583,6 +591,8 @@ Only an explicit director request may override the no-music default.
 
 ## 9. Reference Policy and Lifecycle
 
+Before binding, test the critical pose and sightline from the selected lens side. Track the torso, eyes, screen travel, reachable contact, load path, occlusion and prop state through the cut where they change the read. Bind only the approved use of each reference. A shape source grants no grip or wetness. An unseen side, actor state or mechanical interface needs independent support only when the shot requires it. Preserve deliberate concealment. Trace consequential constraints under §16.1.
+
 Normalize every supplied image, video, and audio material into one master registry:
 
 ```yaml
@@ -806,6 +816,8 @@ Keep questions, approvals, assumptions, risks, Run Card/UI instructions, lifecyc
 No generated file may contain unresolved instructional placeholders. A selected adapter defines any permitted temporary handle or mapped native mention syntax, ensures that every emitted binding is active and used, and records its stable Material Registry mapping in the Run Card.
 
 ## 15. File Output Workflow
+
+For a coordinated handoff, keep approved uses, compiled order and actual platform readback separate. Give Slatewright the clean prompt and the compiler evidence described in [review](review.md). Identify the precise model variant, missing views, prohibited frame grabs and derivatives, text-only roles and any single-take substitutions. Never infer a platform state from a compiler record. Report critical unknowns or conflicts immediately for a hold on all pending paid work. Only the coordinator reconciles the real request, authorization, dependencies, costs and resumption.
 
 Prompt-artifact generation is the default delivery behavior. For a local revision of approved prompt text, use the existing artifact as the starting point under §15.1.
 

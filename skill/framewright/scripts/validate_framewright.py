@@ -2544,7 +2544,8 @@ def validate_camera_baseline(trace: dict[str, Any], plan_path: Path) -> list[dic
     return errors
 
 
-def validate_libtv_handoff(text: str, target: str, packet_path: Path) -> list[dict[str, Any]]:
+def validate_libtv_handoff(text: str, target: str, packet_path: Path,
+                           image_slots: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     """Compare an independently approved Seedance binding map to a supplied canvas packet."""
     if target not in {"seedance_2_0", "seedance_2_5"}:
         return [issue("libtv_target", "This check supports Seedance native mentions only.")]
@@ -2575,6 +2576,8 @@ def validate_libtv_handoff(text: str, target: str, packet_path: Path) -> list[di
     rendered = NATIVE_MENTION_RE.sub(lambda m: "{{Node " + bindings[m.group()]["node_id"] + "}}", text)
     if packet.get("promptText") != rendered:
         return [issue("libtv_transport", "Only the approved mention-to-node substitutions are allowed.")]
+    if image_slots is not None:
+        image_slots.update({k: v for k, v in bindings.items() if mentions[k] == "image"})
     return []
 
 
@@ -2594,6 +2597,8 @@ def validate_video_prompt_path(
     camera_review: list[str] | None = None,
     libtv_handoff: Path | None = None,
     camera_baseline: Path | None = None,
+    slate_plan: Path | None = None,
+    handoff: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     registry_data, registry_errors = load_adapter_registry(registry)
     errors = list(registry_errors)
@@ -2627,10 +2632,13 @@ def validate_video_prompt_path(
             errors.append(issue("happywan_contract_missing", "HappyWan requires a current --trace."))
     errors.extend(validate_prompt_text(text, character_limit))
     errors.extend(validate_serialization_ownership(data, text, registry))
+    image_slots = {} if libtv_handoff is not None and slate_plan is not None else None
     if libtv_handoff is not None:
-        errors.extend(validate_libtv_handoff(text, target_model, libtv_handoff))
+        errors.extend(validate_libtv_handoff(text, target_model, libtv_handoff, image_slots))
     if camera_baseline is not None:
         source_review = True
+    if slate_plan is not None and trace_path is None:
+        errors.append(issue("slate_trace_missing", "A coordinated comparison requires a compiler trace."))
     if (source_review or camera_review) and trace_path is None:
         errors.append(issue("source_review_missing", "--source-review requires a current-scope --trace."))
     if recorded_dialogue and trace_path is None:
@@ -2641,8 +2649,17 @@ def validate_video_prompt_path(
         errors.append(issue("kling_contract_missing", "Kling validation requires --trace with current kling40 qualification."))
     if trace_path is not None:
         try:
-            trace = load_yaml(trace_path)
+            if slate_plan is None:
+                trace = load_yaml(trace_path)
+            else:
+                plan = json.loads(slate_plan.read_text(encoding="utf-8"), object_pairs_hook=unique_json_mapping)
+                trace = json.loads(trace_path.read_text(encoding="utf-8"), object_pairs_hook=unique_json_mapping)
+                if not isinstance(plan, dict) or not isinstance(trace, dict):
+                    raise ValueError("Invalid handoff documents")
+                source_review = source_review or bool(plan.get("camera") or plan.get("constraints"))
         except (OSError, ValueError, yaml.YAMLError):
+            if slate_plan is not None:
+                return errors + [issue("slate_input_invalid", "Supply independent plan and trace JSON without duplicate keys.")]
             return errors + [issue("video_trace_invalid", "Supply a readable current-scope trace.")]
         trace_version = trace.get("core_version") if isinstance(trace, dict) else None
         current_core_path = Path(__file__).resolve().parent.parent / "references" / "framewright.md"
@@ -2674,6 +2691,14 @@ def validate_video_prompt_path(
             errors.extend(validate_compile_trace({**data, **trace}, camera_review))
             if camera_baseline is not None:
                 errors.extend(validate_camera_baseline(trace, camera_baseline))
+            if slate_plan is not None and not errors:
+                from slate_handoff import compare
+                try:
+                    result = compare(plan, trace, target_model, image_slots)
+                    if handoff is not None:
+                        handoff.update(result)
+                except (ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:
+                    errors.append(issue("slate_mismatch", str(exc)))
     return errors
 
 
@@ -2776,6 +2801,7 @@ def validate_prompt_command(args: argparse.Namespace, path: Path) -> list[dict[s
             args.profile_contract, args.compiler_source, args.registry, args.character_limit,
             args.trace, args.source_review, args.recorded_dialogue, args.local_edit,
             args.camera_review, args.libtv_handoff, args.camera_baseline,
+            args.slate_plan, getattr(args, "handoff", None),
         )
     return validate_keyframe_prompt_path(
         path, args.adapter_id, args.artifact_kind, args.image_registry, args.local_edit,
@@ -2823,6 +2849,7 @@ def main() -> int:
     video_prompt_parser.add_argument("--trace", type=Path, help="Optional current-scope compile trace for final-text performance and vocal checks.")
     video_prompt_parser.add_argument("--source-review", action="store_true", help="Require source-bound, shot-local semantic evidence in --trace.")
     video_prompt_parser.add_argument("--camera-review", action="append", metavar="SHOT_ID=move|hold", help="Require a declared shot-local camera treatment in --trace. Repeat per essential shot.")
+    video_prompt_parser.add_argument("--slate-plan", type=Path, help="Compare an independent approved take with --trace JSON. Offline only.")
     video_prompt_parser.add_argument("--camera-baseline", type=Path, help="Check specific retained camera clauses against the approved source and current shot trace.")
     video_prompt_parser.add_argument("--libtv-handoff", type=Path, help="Check a separate Seedance canvas JSON packet against the clean prompt.")
     video_prompt_parser.add_argument("--recorded-dialogue", action="store_true", help="Require the recorded dialogue contract and shot-local audio cues in --trace.")
@@ -2862,6 +2889,19 @@ def main() -> int:
     core_parser.add_argument("--image-registry", type=Path, default=DEFAULT_IMAGE_REGISTRY)
 
     args = parser.parse_args()
+    if args.command == "video-prompt" and args.slate_plan is not None:
+        args.handoff = {}
+        try:
+            if args.build_local_edit is not None:
+                raise ValueError("Build the local edit separately before comparing the saved candidate.")
+            errors = validate_prompt_command(args, args.path)
+        except (OSError, ValueError, TypeError, AttributeError, KeyError, IndexError, RecursionError) as exc:
+            errors = [issue("slate_invalid", str(exc))]
+        if not errors and "compiled" not in args.handoff:
+            errors = [issue("slate_missing", "Missing compiler evidence.")]
+        print(json.dumps({"status": "HOLD" if errors else "COMPILE_MATCH", "can_submit": False,
+                          "errors": errors, **({} if errors else args.handoff)}, ensure_ascii=False))
+        return int(bool(errors))
     if args.command in {"prompt", "video-prompt", "keyframe-prompt"}:
         if args.build_local_edit is not None:
             errors = build_local_edit(args)
