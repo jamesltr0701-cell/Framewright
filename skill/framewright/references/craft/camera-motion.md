@@ -10,6 +10,12 @@ Handheld may remain in place. For a chosen observation, give the event and the a
 
 Compare the same pause at a doorway. Under strong handheld observation the operator brakes late, a cheek grazes the edge and a corrective reframe recovers the eyes. With a floating Steadicam choice the operator glides laterally past the stop, the near jamb clears the cheek against a level distant wall. With a locked frame the jamb stays pinned as the actor steps into the gap. Choose only the directed behavior. A readable hold can retain breathing movement if support allows it. Do not force a new move, shake or focus hunt at every beat.
 
+## Rehearse a critical shot from the lens side
+
+For a directed handheld follow connect gait or weight transfer to subject distance, the event that changes the framing and where it settles. Goal example: “贴身手持跟到闸口，急停时画框冲过肩线再找回侧脸。” Shot example: “离她后肩一步，手持随脚步交替压低抬起。她在闸口刹住，机位多迈半步，门柱擦过画边，回收停在她望向右侧的侧脸。” No extra person enters. For a locked view the actor can cross a pinned jamb. For a smooth glide the jamb can clear her face without a footfall bounce.
+
+At the critical instant, check who faces where with the torso, where the eyes land and which side of frame receives movement. Reproject after changing camera side. Looking back need not reverse travel. For a lever, check which hand can reach the visible grip, the joint limit, pivot, push direction and reaction. Does a sleeve hide the release that must be seen? Keep a deliberately hidden release hidden until the reveal. Carry hand, prop orientation, state and destination into the next usable shot. A page facing its writer appears rotated across the table, never mirrored. If geometry fails, propose a shifted angle or a combined contact reference for approval. Do not silently change anatomy, mechanism or blocking.
+
 ## Check still-frame optical relationships when they matter
 
 For a locked crop, compression or focus hierarchy, establish viewpoint and foreground–subject–background spacing. At a fixed viewpoint, focal length and cropping change framing while perspective stays the same. Holding subject size while changing perspective requires moving the camera. Aspect ratio alone specifies neither sensor size nor anamorphic optics.

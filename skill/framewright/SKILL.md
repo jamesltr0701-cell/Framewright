@@ -5,7 +5,7 @@ description: Plan shots and generation units or compile a scene idea, screenplay
 
 # Framewright
 
-**v5.2.2**. At first use, read the frontmatter and section headings of [Core](references/framewright.md). Verify its `version` matches this entrypoint. Before any Framewright output, state exactly `Loaded: Framewright v<version>` using that value. Stop and report an unreadable or mismatched version.
+**v5.3.0**. At first use, read the frontmatter and section headings of [Core](references/framewright.md). Verify its `version` matches this entrypoint. Before any Framewright output, state exactly `Loaded: Framewright v<version>` using that value. Stop and report an unreadable or mismatched version.
 
 Framewright owns an explicit Framewright request through planning, compilation and follow-up revisions. Use only its registered compiler sources. Compare another prompt skill only on a separate, explicitly requested comparison.
 
@@ -26,6 +26,8 @@ Read the authoritative Core sections for the current scope, permissions, materia
 4. For scoped evidence, local edits, node handoff or take review read the applicable [review chapter](references/review.md). Apply Semantic Preflight (§16.1) and validate the actual clean artifact before delivery. For video use the bundled [validator](scripts/validate_framewright.py) command `video-prompt` with the registry's target, owner, adapter ID and contract. Repeat `--compiler-source` for each required source and each integrated craft source actually used, using registered repository-relative paths even on a standalone install. For an image prompt use the owning route's validator and image registry.
    - For material performance or authorized vocal additions, include the temporary current-scope `--trace`. For recorded dialogue add `--recorded-dialogue` and check timing and turn placement in the actual shot text.
    - For material performance transitions, camera returns or shot-local constraints, use `--source-review --trace`. **Before drafting**, identify the shots where a camera choice changes the read. For each use `--camera-review SHOT_ID=move` or `--camera-review SHOT_ID=hold` (§16.1), including a purposeful hold. Use `--camera-baseline` for carried literal camera clauses on a broader rewrite. Check the opening goal separately (§13.1). When a plausible opposite reading would change the story, apply §16.1's viewer question. Keep evidence and Run Card details outside the prompt. For Seedance canvas substitutions check the separate LibTV packet under §15 before submission.
+
+For coordinated work apply the §6 scout and demonstration check before dependent work. Apply hard camera direction at both the opening goal and each affected shot (§8.4), including direct instructions outside a Profile. Check physical continuity (§9). For a Slatewright handoff use the [offline comparison](references/review.md) with `--slate-plan` once approval evidence exists. Hand off gaps explicitly. No platform or payment authority follows.
 
 ## Deliver and stop
 
