@@ -142,6 +142,8 @@ class KlingTests(unittest.TestCase):
 
     def validate_file(self, prompt, data=None, **changes):
         with tempfile.TemporaryDirectory() as tmp:
+            from sample_direction import sample
+            sample(tmp)
             p = Path(tmp) / "prompt.txt"; p.write_text(prompt)
             t = None
             if data is not None:

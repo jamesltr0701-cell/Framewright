@@ -1,5 +1,5 @@
 """Shot-local checks on the serialized words, independent of review labels."""
-import json
+from direction_intake import FIXED
 import re
 
 STRONG = r"(?:明显|强烈|显著|鲜明|强|清晰可见)(?:的)?手持(?:感|摄影|镜头|画面|质感|晃动|风格|拍摄|[。，、\s]|$)|手持感(?:要|很|非常)?明显|(?:visible|pronounced|strong|obvious|noticeable|overt)(?:ly)?[- ]hand[- ]?held"
@@ -16,10 +16,7 @@ def find(pattern, text):
     return re.search(pattern, text, re.I)
 
 
-def check(text, path, unique, trace_shots=None):
-    rules = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique) if path else {}
-    if path and (not isinstance(rules, dict) or not rules or set(rules) - {"handheld", "holds", "must"}):
-        raise ValueError("direction fields: handheld, holds, must")
+def check(text, rules, trace_shots=None):
     body = re.split(r"(?im)^(?:CONTINUITY \+ END STATE|AUDIO|NEGATIVE)\s*$", text)[0]
     marks = list(MARK.finditer(body))
     blocks = {m[1]: body[m.end():marks[i+1].start() if i+1 < len(marks) else None].strip()
@@ -51,6 +48,13 @@ def check(text, path, unique, trace_shots=None):
     if find(STRONG, opening) and (explicit is None or find(r"全程|每一镜|throughout|every shot", opening)):
         selected.update(blocks)
     selected.update(k for k, v in blocks.items() if find(STRONG, v))
+    fixed = set(rules.get("fixed",{}))
+    if fixed:
+        if fixed - set(blocks):
+            raise ValueError("unknown fixed shot")
+        selected -= fixed
+        if find(r"全程|每一镜|throughout|every shot", opening) and find(STRONG, opening):
+            raise ValueError("global handheld contradicts fixed exception")
     holds = selection(rules["holds"]) if "holds" in rules else set()
     if holds - selected:
         raise ValueError("holds must belong to handheld shots")
@@ -58,6 +62,10 @@ def check(text, path, unique, trace_shots=None):
     if not isinstance(must, dict) or ("must" in rules and not must):
         raise ValueError("expected shot-specific required phrases")
     failures = []
+    for key in sorted(fixed):
+        if not FIXED.search(blocks[key]) or find(STRONG, blocks[key]) or find(FRAME + r"[^。,.，]{0,32}?" + MOVE, blocks[key]):
+            failures.append((key,"fixed_exception"))
+
     for shot, phrases in must.items():
         if shot not in blocks or not isinstance(phrases, list) or not phrases or any(
                 not isinstance(p, str) or not p.strip() for p in phrases):
@@ -67,7 +75,7 @@ def check(text, path, unique, trace_shots=None):
     if not selected:
         return failures
     if (not find(STRONG, opening) or not find(FRAME + r"[^。.\n]{0,42}" + MOVE, opening)
-            or find(LOCK, opening) or find(r"(?:不要|避免|禁止|没有|without |avoid |no )" + STRONG, opening)):
+            or (not fixed and find(LOCK, opening)) or find(r"(?:不要|避免|禁止|没有|without |avoid |no )" + STRONG, opening)):
         failures.append(("goal", "visible_handheld_and_frame_motion"))
     if find(r"掌机|摄影师|摄影机操作员|camera(?:man| operator)|operator['’]s", text):
         failures.append(("prompt", "operator_wording"))

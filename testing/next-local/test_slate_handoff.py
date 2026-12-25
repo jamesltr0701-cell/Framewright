@@ -35,7 +35,7 @@ def example():
     trace["text_cues"] = {"press.crowd": dict(shot="press", span="人群退开")}
     trace["dependency"] = "demonstration"
     trace["compiled"] = dict(source="compiler/run-a", payload=dict(
-        scope="station/v2/G1/T2", project="station", model="sample-standard", mode="reference",
+        scope="station/v2/S1/G1/T2", project="station", model="sample-standard", mode="reference",
         ratio="16:9", resolution="720p", seconds=12, count=1, sound=True, text=["press.crowd"],
         images=[dict(role=r, node="n" + str(i), content=r + ".v1")
                 for i, r in enumerate(("press.actor", "door.actor", "press.front", "door.reverse"))]))
@@ -53,6 +53,8 @@ def example():
 def run(plan, trace, script=VALIDATOR.__file__, target="seedance_2_5", duplicate=False, canvas=None):
     with tempfile.TemporaryDirectory() as directory:
         prompt, info, approval = [Path(directory) / f for f in ("prompt.txt", "trace.json", "plan.json")]
+        from sample_direction import sample
+        sample(directory, "station/v2/S1/G1/T2")
         prompt.write_bytes(trace["prompt"].encode())
         info.write_text(json.dumps(trace))
         approval.write_text(('{"forbidden":[],' + json.dumps(plan)[1:]) if duplicate else json.dumps(plan))
@@ -155,7 +157,7 @@ class Handoff(unittest.TestCase):
             p["count"] = 2
         self.check("exception:scope")
         for p in (self.wanted, self.actual):
-            p.update(count=1, scope="station/v2/G1/T3")
+            p.update(count=1, scope="station/v2/S1/G1/T3")
         self.check("exception:scope")
 
     def test_target_and_exact_platform_variant(self):

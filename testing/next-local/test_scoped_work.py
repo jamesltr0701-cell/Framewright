@@ -23,6 +23,8 @@ class ScopedWork(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
+        from sample_direction import sample
+        sample(directory.name)
         self.path = Path(directory.name) / "staged.txt"
         self.review = camera_trace()
         del self.review["director_modes"], self.review["conversation_mode_declared"]

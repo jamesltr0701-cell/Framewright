@@ -213,6 +213,8 @@ class RecordedDialogueTests(unittest.TestCase):
     def test_video_prompt_cli_requires_matching_recorded_dialogue_trace(self):
         with tempfile.TemporaryDirectory() as directory:
             data = recorded_trace()
+            from sample_direction import sample
+            sample(directory)
             prompt = Path(directory) / "prompt.txt"
             trace = Path(directory) / "trace.yaml"
             prompt.write_text(data["prompt"])

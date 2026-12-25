@@ -39,10 +39,12 @@ PYTHONDONTWRITEBYTECODE=1 "$PYTHON_BIN" "$SCRIPT_DIR/test_kling_4_5_preview.py"
 PYTHONDONTWRITEBYTECODE=1 "$PYTHON_BIN" "$SCRIPT_DIR/test_happywan.py"
 PYTHONDONTWRITEBYTECODE=1 "$PYTHON_BIN" "$SCRIPT_DIR/test_recorded_dialogue.py"
 
-PROMPT_PATH=$(mktemp "${TMPDIR:-/tmp}/framewright-seedance20-adapter.XXXXXX")
+DRAFT_DIR=$(mktemp -d "${TMPDIR:-/tmp}/framewright-seedance20-adapter.XXXXXX")
+PROMPT_PATH="$DRAFT_DIR/prompt.txt"
+"$PYTHON_BIN" "$SCRIPT_DIR/sample_direction.py" "$DRAFT_DIR"
 KEYFRAME_PROMPT_PATH=$(mktemp "${TMPDIR:-/tmp}/framewright-midjourney-v82-adapter.XXXXXX")
 STORYBOARD_PROMPT_PATH=$(mktemp "${TMPDIR:-/tmp}/framewright-image25-storyboard-adapter.XXXXXX")
-trap 'rm -f -- "$PROMPT_PATH" "$KEYFRAME_PROMPT_PATH" "$STORYBOARD_PROMPT_PATH"' EXIT HUP INT TERM
+trap 'rm -f -- "$PROMPT_PATH" "$KEYFRAME_PROMPT_PATH" "$STORYBOARD_PROMPT_PATH" "$DRAFT_DIR/director.txt" "$DRAFT_DIR/director-brief.json" "$DRAFT_DIR/direction.json"; rmdir "$DRAFT_DIR"' EXIT HUP INT TERM
 printf '%s\n' 'A woman crosses the room. Quiet ventilation and synchronized footsteps; no music.' > "$PROMPT_PATH"
 "$PYTHON_BIN" "$VALIDATOR" video-prompt "$PROMPT_PATH" \
   --target-model seedance_2_0 \
