@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import sys
+from contextlib import contextmanager
 
 SOURCE = "director.txt"
 BRIEF = "director-brief.json"
@@ -67,10 +69,44 @@ def mentions(text, identifier):
     return re.search(r"(?<![A-Za-z0-9])" + re.escape(identifier) + r"(?![A-Za-z0-9])", text, re.I)
 
 
-def derive(root, project, mode, units):
+LOCAL = re.compile(r"这(?:一)?(?:条|个镜头|一?镜|个画面|段镜头)|this (?:shot|take)",re.I)
+
+
+def local_words(words):
+    need(label(words) and LOCAL.search(words) and SIGNAL.search(words)
+         and not re.search(r"[?？]|不|别|不要|勿|取消|避免|减弱|少一点|全片|整部|整场|全程|每一?镜|所有|"
+                           r"整组|整段|假如|比如|如果|是否|要不要|其他|另一|下一|上一个|\b(?:not|no|avoid|less|without|every|all|if)\b",
+                           words,re.I) and not FIXED.search(words), "review_direction_scope_or_intent")
+
+
+def encode(data):
+    return (json.dumps(data,ensure_ascii=False,sort_keys=True,indent=2)+"\n").encode()
+
+
+def base_words(source, notes, project):
+    """The verbatim lines are kept separate from inferred identifiers."""
+    need(isinstance(notes,list),"invalid_direction_notes")
+    lines = []
+    for note in notes:
+        need(isinstance(note,dict) and set(note)=={"scope","shot","words","before"}
+             and label(note["shot"]) and "/".join(parts(note["scope"],5)[:2])==project
+             and (note["before"] is None or (label(note["before"]) and re.fullmatch("[a-f0-9]{64}",note["before"]))),
+             "invalid_direction_note")
+        local_words(note["words"])
+        lines.append(("\n"+note["words"]+"\n").encode())
+    suffix = b"".join(lines)
+    need(source.endswith(suffix),"director_note_text_changed")
+    return source[:-len(suffix)] if suffix else source
+
+
+def derive(root, project, mode, units, notes=None, source=None):
     parts(project,2)
-    source = load(root/SOURCE)
-    text = source.decode("utf-8-sig").strip()
+    source = load(root/SOURCE) if source is None else source
+    notes = [] if notes is None else notes
+    text = base_words(source,notes,project).decode("utf-8-sig").strip()
+    for line in text.splitlines():
+        need(not (LOCAL.search(line) and SIGNAL.search(line) and not re.search(
+            r"全片|整部|所有镜头|全程|throughout|every shot",line,re.I)), "use_shot_note")
     need(text and text.casefold() not in {"none","null","n/a","-","tbd","无","待定","未知","unknown"},
          "director_words_required")
     matches = list(SIGNAL.finditer(text))
@@ -122,23 +158,45 @@ def derive(root, project, mode, units):
             need(re.search(r"仅|只在|只有|只要|特定|only",text,re.I) and
                  all(mentions(text,k.split("/")[-1]) for k,v in units.items() if "handheld" in v),
                  "scoped_direction_needs_unit_in_source")
-    return dict(project=project, source_sha256=sha(source), mode=mode, units=units)
+    result = dict(project=project, source_sha256=sha(source), mode=mode, units=units)
+    if notes:
+        result["notes"] = notes
+    return result
 
 
 def expected(directory, scope):
     root = project_root(directory)
     raw = load(root/BRIEF)
     brief = json.loads(raw,object_pairs_hook=unique)
-    need(isinstance(brief,dict) and set(brief)=={"project","source_sha256","mode","units"},
+    need(isinstance(brief,dict) and set(brief)-{"notes"}=={"project","source_sha256","mode","units"},
          "director_brief_fields")
-    need(brief == derive(root,brief["project"],brief["mode"],brief["units"]),"director_source_changed")
+    notes = brief.get("notes",[])
+    source = load(root/SOURCE)
+    need(brief == derive(root,brief["project"],brief["mode"],brief["units"],notes,source),"director_source_changed")
     project,version,scene,gu,take = parts(scope,5)
     need(brief["project"]==project+"/"+version, "direction_wrong_project")
     rules = dict(brief["units"].get(scene+"/"+gu,{}))
     if brief["mode"]=="visible":
         rules["handheld"]="all"
+    if notes:
+        # Only the affected unit needs a fresh receipt. Preserve all base constraints.
+        relevant = [n for n in notes if n["scope"].split("/")[2:4]==[scene,gu]]
+        base = base_words(source, notes, brief["project"])
+        effective = dict(brief,source_sha256=sha(base))
+        effective.pop("notes")
+        if relevant:
+            effective["notes"] = relevant
+        raw = encode(effective)
+        for note in relevant:
+            shot = note["shot"]
+            need(shot not in rules.get("fixed",{}),"fixed_exception_conflict")
+            if rules.get("handheld")!="all":
+                rules["handheld"] = sorted(set(rules.get("handheld",[])) | {shot})
+            if note["before"]:
+                rules.setdefault("revise_motion",{})[shot] = note["before"]
     return dict(scope=scope, directory=directory.resolve().relative_to(root).as_posix(),
-                brief_sha256=sha(raw), mode=brief["mode"], rules=rules)
+                brief_sha256=sha(raw), mode=("scoped" if brief["mode"]=="none" and
+                "handheld" in rules else brief["mode"]), rules=rules)
 
 
 def verified(directory, scope=None):
@@ -151,7 +209,7 @@ def verified(directory, scope=None):
 
 
 def write(path, value, previous):
-    raw = (json.dumps(value,ensure_ascii=False,sort_keys=True,indent=2)+"\n").encode()
+    raw = value if isinstance(value,bytes) else encode(value)
     if path.exists():
         current = load(path)
         if current == raw:
@@ -173,9 +231,92 @@ def write(path, value, previous):
     return sha(raw)
 
 
+def focus(directory, scope, supplied):
+    from direction import numbered, motion_fingerprint
+    choices, active, blocks = [], set(), {}
+    if supplied is not None:
+        active.add(supplied)
+    for filename, key in (("trace.json","prompt_shots"),("board.json","shots")):
+        path = directory/filename
+        if not path.exists():
+            continue
+        doc = json.loads(load(path),object_pairs_hook=unique)
+        need(isinstance(doc,dict) and doc.get("scope",scope)==scope,"stale_shot_context")
+        if filename=="trace.json" and "compiled" in doc:
+            need(doc["compiled"]["payload"]["scope"]==scope,"stale_shot_context")
+        if "active_shot_id" in doc:
+            active.add(doc["active_shot_id"])
+        if key in doc:
+            need(isinstance(doc[key],dict) and doc[key] and all(map(label,doc[key])),"invalid_shot_context")
+            choices.append(set(doc[key]))
+            if filename=="trace.json":
+                blocks = doc[key]
+    prompt = directory/"prompt_video.txt"
+    if prompt.exists():
+        text = load(prompt).decode("utf-8")
+        if blocks:
+            need(all(isinstance(b,str) and b and text.count(b)==1 for b in blocks.values()),
+                 "stale_shot_context")
+        numbered_blocks = numbered(text)[1]
+        if numbered_blocks:
+            choices.append(set(numbered_blocks))
+            blocks = numbered_blocks
+    need(len(active)<=1 and all(map(label,active)) and all(c==choices[0] for c in choices),
+         "conflicting_shot_context")
+    candidates = active or (choices[0] if choices else set())
+    need(len(candidates)==1,"ambiguous_shot_context")
+    shot = next(iter(candidates))
+    need(not choices or shot in choices[0],"unknown_active_shot")
+    return shot, motion_fingerprint(blocks.get(shot,""))
+
+
+def record_note(directory, scope, supplied, words):
+    local_words(words)
+    root = project_root(directory)
+    paths = [root/SOURCE,root/BRIEF,directory/RECEIPT]
+    original = [load(p) for p in paths]
+    current, receipt_hash = verified(directory,scope)
+    shot,before = focus(directory,scope,supplied)
+    need(shot not in current["rules"].get("fixed",{}),"fixed_exception_conflict")
+    brief = json.loads(original[1],object_pairs_hook=unique)
+    notes = brief.get("notes",[])
+    note = dict(scope=scope,shot=shot,words=words,before=before)
+    if not notes or notes[-1]!=note:
+        source = original[0]+("\n"+words+"\n").encode()
+        updated = derive(root,brief["project"],brief["mode"],brief["units"],notes+[note],source)
+        changed = []
+        try:
+            for path,old,new in zip(paths,original,(source,encode(updated),None)):
+                if new is None:
+                    new = encode(expected(directory,scope))
+                written = write(path,new,sha(old))
+                changed.append((path,old,written))
+            current,receipt_hash = verified(directory,scope)
+        except Exception:
+            for path,old,written in reversed(changed):
+                write(path,old,written)
+            raise
+    return dict(status="RECORDED",scope=scope,shot=shot,direction_sha256=receipt_hash,
+                brief_sha256=sha(load(root/BRIEF)),can_submit=False)
+
+
+@contextmanager
+def updating(root):
+    lock = root/".director-update.lock"
+    with lock.open("x"):
+        try:
+            yield
+        finally:
+            lock.unlink()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
     sub = parser.add_subparsers(dest="action",required=True)
+    note = sub.add_parser("note",allow_abbrev=False,help="Read a current-shot direction from stdin.")
+    note.add_argument("directory", type=Path)
+    note.add_argument("--scope", required=True)
+    note.add_argument("--focus", help="Shot already selected in the current conversation.")
     register = sub.add_parser("register",allow_abbrev=False)
     register.add_argument("--project",required=True)
     register.add_argument("--mode",choices=["none","visible","scoped"])
@@ -188,19 +329,27 @@ def main():
     args = parser.parse_args()
     try:
         directory = args.directory.resolve(strict=True)
-        if args.action=="register":
-            need(project_root(directory)==directory,"use_project_root")
-            units = json.loads(load(args.units),object_pairs_hook=unique) if args.units else {}
-            data = derive(directory,args.project,args.mode,units)
-            key = "brief_sha256"
-            value = write(directory/BRIEF,data,args.previous)
-        else:
-            data = expected(directory,args.scope)
-            key = "direction_sha256"
-            value = write(directory/RECEIPT,data,args.previous)
+        words = sys.stdin.read().rstrip("\r\n") if args.action=="note" else None
+        with updating(project_root(directory)):
+            if args.action=="note":
+                print(json.dumps(record_note(directory,args.scope,args.focus,words),ensure_ascii=False))
+                return 0
+            if args.action=="register":
+                need(project_root(directory)==directory,"use_project_root")
+                units = json.loads(load(args.units),object_pairs_hook=unique) if args.units else {}
+                previous = directory/BRIEF
+                notes = (json.loads(load(previous),object_pairs_hook=unique).get("notes",[])
+                         if previous.exists() else [])
+                data = derive(directory,args.project,args.mode,units,notes)
+                key = "brief_sha256"
+                value = write(directory/BRIEF,data,args.previous)
+            else:
+                data = expected(directory,args.scope)
+                key = "direction_sha256"
+                value = write(directory/RECEIPT,data,args.previous)
         print(json.dumps({"status":"RECORDED","mode":data["mode"],key:value,"can_submit":False}))
         return 0
-    except (OSError,ValueError,TypeError,RecursionError) as exc:
+    except (OSError,ValueError,TypeError,KeyError,AttributeError,RecursionError) as exc:
         print(json.dumps(dict(status="HOLD",reason=str(exc),can_submit=False)))
         return 1
 

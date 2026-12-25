@@ -40,7 +40,7 @@ After compression or a local revision, read the affected shot against the approv
 
 ## Visible handheld on the first draft
 
-Every video prompt needs a project record and a derived direction.json. Slatewright owns intake. For standalone work use the same Python commands below. On receiving the brief, save the relevant director words verbatim in director.txt at the project version root, including scope, exclusions and negation. Keep this local. Never reconstruct the brief from the model prompt. The tools have no access to unsaved conversations.
+Every video prompt needs a project record and a derived direction.json. Whichever role receives the direction records it. Use the same Python commands below even when another role started the project. On receiving the brief, save the relevant director words verbatim in director.txt at the project version root, including scope, exclusions and negation. Keep this local. Never reconstruct the brief from the model prompt. The tools have no access to unsaved conversations.
 
 From the skill directory, register once and prepare each draft in its own existing directory before writing. Use project/version/scene/GU/take as the scope. Keep one root per project version. Nested roots stop validation.
 
@@ -64,3 +64,17 @@ Run video-prompt on the saved draft. Its optional --direction argument may point
 Say how the frame moves in the goal. In each affected shot connect a cause to visible movement and its consequence in the same sentence. For example, “The frame drifts with her turn and reveals the sill at the edge.” Vary this by distance, blocking and attention. A planted viewpoint can sway. At a marked resting beat describe continued frame movement even when the subject stops. Keep anatomical stillness, focus and screen readability separate. Describe the image directly. Avoid naming an operator anywhere in this treatment, including negatives. A visible crew role needs separate review.
 
 Use `must` only for literal approved words or action anchors. Preserve timing choices and overlaps. Let a glance, weight transfer or breath carry a transition where appropriate. Avoid choreographing every syllable. The check recognizes a bounded English and Chinese vocabulary. Review exceptions, negation, performance and generated motion by eye.
+
+### Current shot feedback
+
+On a clear instruction to strengthen handheld in the shot under discussion, record it **in this conversation before revising**. Use the verified working draft directory and its five-part scope. Read the words from stdin. Do not insert guessed identifiers into the quotation.
+
+~~~sh
+printf '%s\n' '这条手持再明显一点' | python3 -B scripts/direction_intake.py note TAKE_DIR --scope film/v1/S1/G1/T1
+~~~
+
+A unique shot or the current active_shot_id in trace.json or board.json supplies the target. For a multi-shot draft with a single shot clearly selected in the conversation, the receiving assistant passes --focus with that shot's existing ID from the current work. Never use the last shot by position or carry a selection over from another draft. If several shots are plausible, ask which action or image the director means. Do not require an ID or another conversation. Resolve conflicts with a locked shot or stale trace before writing. Questions and examples do not constitute decisions.
+
+The command appends the original line to director.txt, records scope separately in director-brief.json and refreshes this draft's direction.json. It leaves the prompt, approved board and other units untouched. Preserve the appended lines at the end of director.txt when updating the base brief. Other drafts of the same unit must be prepared again. Revalidate the revised words and refresh the board digest through the normal approval process. Do not change a frozen deliverable or infer submission authority. The check catches unchanged recognized camera wording. Actual intensity still needs review.
+
+Use register for project-wide changes and the reviewed unit table for other constraints. Do not turn a local instruction into a project default. The commands read only supplied words and local files.

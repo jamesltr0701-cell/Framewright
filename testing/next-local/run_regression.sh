@@ -66,3 +66,4 @@ printf '%s\n' 'Create one landscape 16:9 monochrome storyboard board with four e
   --image-registry "$REPO_ROOT/skill/framewright/references/keyframe_profiles/adapter_registry.yaml"
 
 "$PYTHON_BIN" "$SCRIPT_DIR/test_direction.py"
+"$PYTHON_BIN" "$SCRIPT_DIR/test_shot_note.py"
