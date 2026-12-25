@@ -1,6 +1,6 @@
 ---
 project_name: "Framewright"
-version: "5.3.0"
+version: "5.4.0"
 author: "Tairan Li"
 language: "en" # Language of this specification. Prompt prose follows §8.7.
 compiler_mode: "asset_aware_storyboard_to_video"
@@ -900,3 +900,5 @@ Framewright may inspect supplied assets to understand them, but it must not auto
 Those actions require explicit user instruction beyond Framewright compilation. A retry, regenerated board after prompt revision, extra Storyboard variant, Keyframe image, or Video generation is outside the narrow exception and requires fresh authorization.
 
 Preserve director locks, reference authority, unit boundaries, stage separation and the sound grants defined above. A destination folder, uploaded material or completed stage grants no new production action.
+
+For visible handheld or fixed wording, keep the independent direction file from the first draft through final video validation. See [camera and motion](craft/camera-motion.md#visible-handheld-on-the-first-draft).

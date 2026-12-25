@@ -5,6 +5,7 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd)
 VALIDATOR="$REPO_ROOT/skill/framewright/scripts/validate_framewright.py"
 PYTHON_BIN=${FRAMEWRIGHT_PYTHON:-python3}
+export PYTHONPATH="$REPO_ROOT/skill/framewright/scripts${PYTHONPATH:+:$PYTHONPATH}"
 
 if ! "$PYTHON_BIN" -c "import yaml"; then
   echo 'Use a project-local Python environment with PyYAML and set FRAMEWRIGHT_PYTHON to its interpreter.' >&2
@@ -61,3 +62,5 @@ printf '%s\n' 'Create one landscape 16:9 monochrome storyboard board with four e
   --adapter-id gpt_image_2_5 \
   --artifact-kind storyboard \
   --image-registry "$REPO_ROOT/skill/framewright/references/keyframe_profiles/adapter_registry.yaml"
+
+"$PYTHON_BIN" "$SCRIPT_DIR/test_direction.py"
