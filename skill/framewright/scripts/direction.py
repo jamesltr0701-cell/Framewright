@@ -1,5 +1,5 @@
 """Shot-local checks on the serialized words, independent of review labels."""
-from direction_intake import FIXED
+from direction_intake import FIXED, sha
 import re
 
 STRONG = r"(?:明显|强烈|显著|鲜明|强|清晰可见)(?:的)?手持(?:感|摄影|镜头|画面|质感|晃动|风格|拍摄|[。，、\s]|$)|手持感(?:要|很|非常)?明显|(?:visible|pronounced|strong|obvious|noticeable|overt)(?:ly)?[- ]hand[- ]?held"
@@ -16,23 +16,37 @@ def find(pattern, text):
     return re.search(pattern, text, re.I)
 
 
-def check(text, rules, trace_shots=None):
+def numbered(text):
     body = re.split(r"(?im)^(?:CONTINUITY \+ END STATE|AUDIO|NEGATIVE)\s*$", text)[0]
     marks = list(MARK.finditer(body))
     blocks = {m[1]: body[m.end():marks[i+1].start() if i+1 < len(marks) else None].strip()
               for i, m in enumerate(marks)}
     opening = body[:marks[0].start()] if marks else body
+    if len(blocks) != len(marks):
+        raise ValueError("duplicate shot number")
+    return opening, blocks, body
+
+
+def motion_fingerprint(block):
+    cues = [re.sub(r"\s+", "", sentence[m.start():]).casefold()
+            for sentence in re.split(r"[。！？.!?\n]", block)
+            if (m := find(FRAME + r"[^。,.，]{0,32}?" + MOVE, sentence))]
+    return sha("\n".join(cues).encode()) if cues else None
+
+
+def check(text, rules, trace_shots=None):
+    if not rules and not find(STRONG,text):
+        return []
+    opening, blocks, body = numbered(text)
     explicit = rules.get("handheld")
     if not rules and not find(STRONG, body):
         return []
-    if len(blocks) != len(marks):
-        raise ValueError("duplicate shot number")
-    if not marks and isinstance(trace_shots, dict) and trace_shots:
+    if not blocks and isinstance(trace_shots, dict) and trace_shots:
         blocks = trace_shots
         if any(not isinstance(v, str) or not v or text.count(v) != 1 for v in blocks.values()):
             raise ValueError("ambiguous shot boundaries")
         opening = text[:min(text.index(v) for v in blocks.values())]
-    elif not marks:
+    elif not blocks:
         blocks = {"01": body}
     elif trace_shots and (not isinstance(trace_shots, dict) or len(trace_shots) != len(blocks)):
         raise ValueError("shot count differs from trace")
@@ -83,6 +97,9 @@ def check(text, rules, trace_shots=None):
     for shot, raw in blocks.items():
         if shot not in selected:
             continue
+        prior = rules.get("revise_motion",{}).get(shot)
+        if prior and motion_fingerprint(raw)==prior:
+            failures.append((shot,"unchanged_motion"))
         block = re.sub(r"\{[^{}]*\}|“[^”]*”", "", raw)
         if find(LOCK, block):
             failures.append((shot, "locked_frame"))
