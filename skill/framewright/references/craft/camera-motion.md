@@ -40,13 +40,26 @@ After compression or a local revision, read the affected shot against the approv
 
 ## Visible handheld on the first draft
 
-Before writing, keep the source instruction next to the candidate in `direction.json` or pass `--direction PATH` to `video-prompt`. Example for a mixed setup with a fixed second shot.
+Every video prompt needs a project record and a derived direction.json. Slatewright owns intake. For standalone work use the same Python commands below. On receiving the brief, save the relevant director words verbatim in director.txt at the project version root, including scope, exclusions and negation. Keep this local. Never reconstruct the brief from the model prompt. The tools have no access to unsaved conversations.
 
-```json
-{"handheld":["01","03"],"holds":["03"],"must":{"01":["releases the latch"]}}
-```
+From the skill directory, register once and prepare each draft in its own existing directory before writing. Use project/version/scene/GU/take as the scope. Keep one root per project version. Nested roots stop validation.
 
-Use `"handheld":"all"` for the whole unit. Omit unused fields. A visible handheld goal alone also activates checks. Use separate numbered shot lines such as `01 …` or supply exact unnumbered trace blocks. Use the approved shot IDs. Do not copy review fields into the prompt. Keep the same requirements through rewrites unless direction changes.
+~~~sh
+python3 -B scripts/direction_intake.py register PROJECT_DIR --project film/v1
+python3 -B scripts/direction_intake.py prepare PROJECT_DIR/TAKE_DIR --scope film/v1/S1/G1/T1
+~~~
+
+A positive instruction such as “Use pronounced handheld throughout” sets visible automatically. Where no special handheld instruction applies, review the original words and explicitly register with --mode none. If the wording is unfamiliar, use --mode visible for a confirmed strong request. Never default an unknown decision to none. If the request applies only to named units, use --mode scoped with --units units.json, for example {"S1/G1":{"handheld":["01","03"]}} for “Only G1 shots 01 and 03 use visible handheld.”
+
+For an exception to a project-wide request, keep the exact sentence “G1 shot 02 is locked off” in the source and supply --units units.json at registration. Example unit table with an optional hold and a literal action lock follows.
+
+~~~json
+{"S1/G1":{"fixed":{"02":"G1 shot 02 is locked off"},"holds":["03"],"must":{"01":["releases the latch"]}}}
+~~~
+
+The project record director-brief.json pins the source bytes and stores reviewed unit rules. The draft receipt binds this record, the relative directory and scope. Revalidation re-reads the words and derives the rules again. Keep the returned direction_sha256 in the approved board. Changed instructions require a reviewed update using --previous with the previous output file’s SHA-256. Preserve prior decisions in version history. Re-prepare affected drafts and refresh the approved board before handoff. Missing files or obsolete receipts stop validation. For legacy drafts migrate from the actual source. An old standalone rules object cannot establish intake.
+
+Run video-prompt on the saved draft. Its optional --direction argument may point only at the adjacent direction.json. Use separate numbered shot lines such as `01 …` or supply exact unnumbered trace blocks. Keep approved shot IDs. Do not include project records or review fields in the prompt. A visible handheld goal still triggers shot checks when the brief carries no special requirement.
 
 Say how the frame moves in the goal. In each affected shot connect a cause to visible movement and its consequence in the same sentence. For example, “The frame drifts with her turn and reveals the sill at the edge.” Vary this by distance, blocking and attention. A planted viewpoint can sway. At a marked resting beat describe continued frame movement even when the subject stops. Keep anatomical stillness, focus and screen readability separate. Describe the image directly. Avoid naming an operator anywhere in this treatment, including negatives. A visible crew role needs separate review.
 

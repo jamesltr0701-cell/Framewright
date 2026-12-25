@@ -1,6 +1,6 @@
 ---
 project_name: "Framewright"
-version: "5.4.0"
+version: "5.5.0"
 author: "Tairan Li"
 language: "en" # Language of this specification. Prompt prose follows §8.7.
 compiler_mode: "asset_aware_storyboard_to_video"
@@ -901,4 +901,4 @@ Those actions require explicit user instruction beyond Framewright compilation. 
 
 Preserve director locks, reference authority, unit boundaries, stage separation and the sound grants defined above. A destination folder, uploaded material or completed stage grants no new production action.
 
-For visible handheld or fixed wording, keep the independent direction file from the first draft through final video validation. See [camera and motion](craft/camera-motion.md#visible-handheld-on-the-first-draft).
+All video drafts require registered director words and a locally derived direction.json before writing, including revisions and ordinary camera setups. A missing intake stops validation. See [camera and motion](craft/camera-motion.md#visible-handheld-on-the-first-draft).

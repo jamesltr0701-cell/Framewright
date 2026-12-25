@@ -23,6 +23,9 @@ class LocalEditTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
+        from sample_direction import sample
+        sample(temp.name)
+        self.intake = set(Path(temp.name).iterdir())
         self.root = Path(temp.name)
         self.approved = self.root / "批准稿.txt"
         self.candidate = self.root / "待交付.txt"
@@ -69,6 +72,12 @@ class LocalEditTests(unittest.TestCase):
                 self.assertIn("local_edit_text_mismatch", self.check(False, route, options))
         self.assertEqual(self.approved.read_bytes(), self.original.encode())
 
+    def test_build_missing_direction_never_publishes(self):
+        self.candidate.unlink()
+        (self.root/"direction.json").unlink()
+        self.assertIn("invalid_direction", self.check(False,"video-prompt",VIDEO_OPTIONS,build=True))
+        self.assertFalse(self.candidate.exists())
+
     def test_build_and_validate_all_three_routes(self):
         for route, options in (
             ("prompt", []), ("video-prompt", VIDEO_OPTIONS),
@@ -93,7 +102,7 @@ class LocalEditTests(unittest.TestCase):
                 self.assertFalse(self.candidate.exists())
         self.plan["approved_sha256"] = "0" * 64
         self.assertIn("local_edit_baseline_mismatch", self.check(False, build=True))
-        self.assertEqual(set(self.root.iterdir()), {self.approved, self.plan_path})
+        self.assertEqual(set(self.root.iterdir()), self.intake | {self.approved, self.plan_path})
 
     def test_build_validates_recorded_dialogue_against_the_constructed_revision(self):
         data = recorded_trace()
@@ -129,7 +138,7 @@ class LocalEditTests(unittest.TestCase):
         self.candidate = self.approved
         self.assertIn("local_edit_output_exists", self.check(False, build=True))
         self.assertEqual(self.approved.read_bytes(), self.original.encode())
-        self.assertEqual(set(self.root.iterdir()), {self.approved, self.plan_path})
+        self.assertEqual(set(self.root.iterdir()), self.intake | {self.approved, self.plan_path})
 
     def test_concurrent_builds_publish_exactly_once(self):
         self.candidate.unlink()

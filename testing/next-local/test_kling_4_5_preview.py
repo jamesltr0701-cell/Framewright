@@ -91,6 +91,8 @@ class PreviewTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / "candidate.txt"
             t = Path(tmp) / "trace.json"
+            from sample_direction import sample
+            sample(tmp)
             p.write_text(text, encoding="utf-8")
             t.write_text(json.dumps(data), encoding="utf-8")
             args = [sys.executable, "-B", v.__file__, "--json", "video-prompt", str(p),

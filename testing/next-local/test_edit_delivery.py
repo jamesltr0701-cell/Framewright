@@ -44,6 +44,8 @@ class EditDelivery(unittest.TestCase):
                 model_facing_carrier=[dict(shot_id=shot, role="constraint", span=text)
                                       for shot, text in spans.items()]))
         with tempfile.TemporaryDirectory() as folder:
+            from sample_direction import sample
+            sample(folder)
             prompt = Path(folder) / "candidate.txt"
             review = prompt.with_suffix(".json")
             prompt.write_text(data["prompt"], encoding="utf-8")

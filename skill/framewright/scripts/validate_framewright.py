@@ -2600,6 +2600,7 @@ def validate_video_prompt_path(
     slate_plan: Path | None = None,
     handoff: dict[str, Any] | None = None,
     direction: Path | None = None,
+    draft_directory: Path | None = None,
 ) -> list[dict[str, Any]]:
     registry_data, registry_errors = load_adapter_registry(registry)
     errors = list(registry_errors)
@@ -2702,15 +2703,21 @@ def validate_video_prompt_path(
                 except (ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:
                     errors.append(issue("slate_mismatch", str(exc)))
     from direction import check as check_direction
+    from direction_intake import verified
     try:
-        sidecar = path.with_name("direction.json")
-        if sidecar.exists() and direction and sidecar.resolve() != direction.resolve():
-            raise ValueError("conflicting direction files")
-        chosen = direction or (sidecar if sidecar.exists() else None)
-        blocks = trace.get("prompt_shots") if trace_path and isinstance(trace, dict) else None
-        for shot, reason in check_direction(text, chosen, unique_json_mapping, blocks):
+        directory = draft_directory or path.parent
+        if direction is not None and direction.resolve() != (directory/"direction.json").resolve():
+            raise ValueError("Use the current draft's direction.json")
+        scope = None
+        if slate_plan is not None and trace_path is not None and not errors:
+            scope = plan["approved"]["payload"]["scope"]
+        receipt, receipt_hash = verified(directory, scope)
+        blocks = trace.get("prompt_shots") if isinstance(trace,dict) else None
+        for shot, reason in check_direction(text, receipt["rules"], blocks):
             errors.append(issue("direction_" + reason, "Check final wording in " + shot, shot_id=shot))
-    except (OSError, ValueError, TypeError, RecursionError) as exc:
+        if handoff is not None and not errors:
+            handoff.update(direction_sha256=receipt_hash, direction_scope=receipt["scope"])
+    except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:
         errors.append(issue("invalid_direction", str(exc)))
     return errors
 
@@ -2814,7 +2821,7 @@ def validate_prompt_command(args: argparse.Namespace, path: Path) -> list[dict[s
             args.profile_contract, args.compiler_source, args.registry, args.character_limit,
             args.trace, args.source_review, args.recorded_dialogue, args.local_edit,
             args.camera_review, args.libtv_handoff, args.camera_baseline,
-            args.slate_plan, getattr(args, "handoff", None), args.direction,
+            args.slate_plan, getattr(args, "handoff", None), args.direction, args.path.parent,
         )
     return validate_keyframe_prompt_path(
         path, args.adapter_id, args.artifact_kind, args.image_registry, args.local_edit,
@@ -2829,10 +2836,6 @@ def build_local_edit(args: argparse.Namespace) -> list[dict[str, Any]]:
         with tempfile.TemporaryDirectory(prefix=".framewright-edit-", dir=args.path.parent) as folder:
             staged = Path(folder) / "prompt.txt"
             staged.write_bytes(content)
-            if args.command == "video-prompt" and args.path.with_name("direction.json").exists():
-                if args.direction and args.direction.resolve() != args.path.with_name("direction.json").resolve():
-                    return [issue("invalid_direction", "Conflicting direction files.")]
-                args.direction = args.path.with_name("direction.json")
             errors = validate_prompt_command(args, staged)
             if errors:
                 return errors
@@ -2863,7 +2866,7 @@ def main() -> int:
     video_prompt_parser.add_argument("--compiler-source", action="append")
     video_prompt_parser.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
     video_prompt_parser.add_argument("--character-limit", type=int, help="Optional operator character budget; does not substitute for a model token limit.")
-    video_prompt_parser.add_argument("--direction", type=Path, help="Shot requirements. Auto-loads adjacent direction.json.")
+    video_prompt_parser.add_argument("--direction", type=Path, help="Optional explicit path to the required adjacent direction.json.")
     video_prompt_parser.add_argument("--trace", type=Path, help="Optional current-scope compile trace for final-text performance and vocal checks.")
     video_prompt_parser.add_argument("--source-review", action="store_true", help="Require source-bound, shot-local semantic evidence in --trace.")
     video_prompt_parser.add_argument("--camera-review", action="append", metavar="SHOT_ID=move|hold", help="Require a declared shot-local camera treatment in --trace. Repeat per essential shot.")

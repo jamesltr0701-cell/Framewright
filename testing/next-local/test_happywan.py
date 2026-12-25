@@ -43,6 +43,8 @@ class HappyWanTests(unittest.TestCase):
         sources=["skill/framewright/SKILL.md","skill/framewright/references/framewright.md","skill/framewright/references/runtime_profiles/happywan.md"]
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp)/"prompt.txt"; t=Path(tmp)/"trace.json"
+            from sample_direction import sample
+            sample(tmp)
             p.write_text(prompt)
             data=dict(core_version=v.frontmatter(ROOT/sources[1])[0]["version"],director_modes=["auteur"],conversation_mode_declared=True,artifact_stage="video_prompt",target_model=model,adapter_id=model,adapter_profile_contract=model,serialization_owner=owner,compiler_instruction_sources=sources,prompt=prompt,happywan=dict(route="text",duration_seconds=45,input_roles=[]))
             t.write_text(json.dumps(data))

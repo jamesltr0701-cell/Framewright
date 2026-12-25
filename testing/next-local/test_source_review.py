@@ -303,6 +303,8 @@ class SourceReviewTests(unittest.TestCase):
 
     def test_video_prompt_flag_requires_trace_and_checks_exact_saved_text(self):
         with tempfile.TemporaryDirectory() as directory:
+            from sample_direction import sample
+            sample(directory)
             prompt_path, trace_path = Path(directory) / "prompt.txt", Path(directory) / "trace.yaml"
             data = trace()
             prompt_path.write_text(data["prompt"], encoding="utf-8")

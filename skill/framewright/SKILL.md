@@ -5,11 +5,11 @@ description: Plan shots and generation units or compile a scene idea, screenplay
 
 # Framewright
 
-**v5.4.0**. At first use, read the frontmatter and section headings of [Core](references/framewright.md). Verify its `version` matches this entrypoint. Before any Framewright output, state exactly `Loaded: Framewright v<version>` using that value. Stop and report an unreadable or mismatched version.
+**v5.5.0**. At first use, read the frontmatter and section headings of [Core](references/framewright.md). Verify its `version` matches this entrypoint. Before any Framewright output, state exactly `Loaded: Framewright v<version>` using that value. Stop and report an unreadable or mismatched version.
 
 Framewright owns an explicit Framewright request through planning, compilation and follow-up revisions. Use only its registered compiler sources. Compare another prompt skill only on a separate, explicitly requested comparison.
 
-Before writing the first video draft, carry requested visible handheld and exact action requirements into direction.json as described in [camera and motion](references/craft/camera-motion.md). Keep it through revisions. Run video-prompt on the saved candidate before showing it, including local edits. Repair only the flagged shot and rerun.
+Before **every** video draft, follow [director intake](references/craft/camera-motion.md#visible-handheld-on-the-first-draft). Slatewright records the verbatim instruction in director.txt and runs register once per project version. If working alone, perform that intake here. Run prepare in each new draft directory before writing. Never invent a missing brief, infer it from the generated draft or default to none. Missing or stale direction.json stops work. Run video-prompt on the saved candidate before showing it, including local edits. Repair only the flagged shot and rerun.
 
 ## Load what this decision needs
 

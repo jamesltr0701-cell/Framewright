@@ -41,6 +41,8 @@ class Replay(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
+        from sample_direction import sample
+        sample(directory.name)
         self.temp = Path(directory.name)
 
     def cli(self, text, *flags, target="seedance_2_5", data=None, packet=None, expect=None):
