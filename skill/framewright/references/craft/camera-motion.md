@@ -37,3 +37,17 @@ Preserve the transition when the audience needs it: the smile can survive the ne
 ## Translate and compress without redesigning
 
 After compression or a local revision, read the affected shot against the approved action and camera choice. Check the timing of a response, what remains legible, and the landing or purposeful loss. If the model cannot carry the combination, return the smallest material choice to the director. Preserve the existing generation-unit boundary.
+
+## Visible handheld on the first draft
+
+Before writing, keep the source instruction next to the candidate in `direction.json` or pass `--direction PATH` to `video-prompt`. Example for a mixed setup with a fixed second shot.
+
+```json
+{"handheld":["01","03"],"holds":["03"],"must":{"01":["releases the latch"]}}
+```
+
+Use `"handheld":"all"` for the whole unit. Omit unused fields. A visible handheld goal alone also activates checks. Use separate numbered shot lines such as `01 …` or supply exact unnumbered trace blocks. Use the approved shot IDs. Do not copy review fields into the prompt. Keep the same requirements through rewrites unless direction changes.
+
+Say how the frame moves in the goal. In each affected shot connect a cause to visible movement and its consequence in the same sentence. For example, “The frame drifts with her turn and reveals the sill at the edge.” Vary this by distance, blocking and attention. A planted viewpoint can sway. At a marked resting beat describe continued frame movement even when the subject stops. Keep anatomical stillness, focus and screen readability separate. Describe the image directly. Avoid naming an operator anywhere in this treatment, including negatives. A visible crew role needs separate review.
+
+Use `must` only for literal approved words or action anchors. Preserve timing choices and overlaps. Let a glance, weight transfer or breath carry a transition where appropriate. Avoid choreographing every syllable. The check recognizes a bounded English and Chinese vocabulary. Review exceptions, negation, performance and generated motion by eye.

@@ -14,7 +14,7 @@
 $framewright 用三镜设计交钥匙。前台翻牌之前不能露出 407。先给我切点，暂不写视频提示词。
 ```
 
-[当前版本说明](versions/iterations/framewright-v5.3.0-release-report.md) · [安装包](skill/framewright/) · [英文完整手册](README.md)。正式编译前核对当前模型、批准范围和机位依赖。生成和付费另行授权。
+[当前版本说明](versions/iterations/framewright-v5.4.0-release-report.md) · [安装包](skill/framewright/) · [英文完整手册](README.md)。新版逐镜核对明显手持和指定动作，写第一稿前先保存导演要求。正式编译前核对当前模型、批准范围和机位依赖。生成和付费另行授权。
 
 ## 安装
 
