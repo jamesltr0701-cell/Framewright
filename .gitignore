@@ -17,3 +17,8 @@
 cases/
 projects/
 work/
+
+# Director preferences belong in the project that selected them.
+director_profiles/
+*_DIRECTOR_PROFILE.md
+profile-camera.json

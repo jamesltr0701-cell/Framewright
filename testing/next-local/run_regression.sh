@@ -7,6 +7,13 @@ VALIDATOR="$REPO_ROOT/skill/framewright/scripts/validate_framewright.py"
 PYTHON_BIN=${FRAMEWRIGHT_PYTHON:-python3}
 export PYTHONPATH="$REPO_ROOT/skill/framewright/scripts${PYTHONPATH:+:$PYTHONPATH}"
 
+# A project may supply a profile at runtime. Keep those inputs out of the package.
+if [ -n "$(find "$REPO_ROOT/skill/framewright" \
+    \( -iname director_profiles -o -iname '*_director_profile.md' -o -iname profile-camera.json \) -print)" ]; then
+  echo 'Move personal director profiles and camera excerpts outside the Skill package.' >&2
+  exit 1
+fi
+
 if ! "$PYTHON_BIN" -c "import yaml"; then
   echo 'Use a project-local Python environment with PyYAML and set FRAMEWRIGHT_PYTHON to its interpreter.' >&2
   exit 1
