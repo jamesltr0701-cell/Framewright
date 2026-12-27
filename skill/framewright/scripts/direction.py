@@ -1,5 +1,5 @@
 """Shot-local checks on the serialized words, independent of review labels."""
-from direction_intake import FIXED, sha
+from direction_intake import LOCKED, STABILIZED, sha
 import re
 
 STRONG = r"(?:明显|强烈|显著|鲜明|强|清晰可见)(?:的)?手持(?:感|摄影|镜头|画面|质感|晃动|风格|拍摄|[。，、\s]|$)|手持感(?:要|很|非常)?明显|(?:visible|pronounced|strong|obvious|noticeable|overt)(?:ly)?[- ]hand[- ]?held"
@@ -59,10 +59,17 @@ def check(text, rules, trace_shots=None):
         return set(ids)
 
     selected = selection(explicit) if "handheld" in rules else set()
+    overrides = {shot:item["kind"] for shot,item in rules.get("exceptions",{}).items()}
+    if "support" in rules:
+        for shot in set(blocks) - selected:
+            overrides.setdefault(shot,rules["support"])
+    if set(overrides) - set(blocks):
+        raise ValueError("unknown camera exception shot")
     if find(STRONG, opening) and (explicit is None or find(r"全程|每一镜|throughout|every shot", opening)):
         selected.update(blocks)
     selected.update(k for k, v in blocks.items() if find(STRONG, v))
-    fixed = set(rules.get("fixed",{}))
+    fixed = set(rules.get("fixed",{})) | {k for k,v in overrides.items() if v=="fixed"}
+    selected -= set(overrides)
     if fixed:
         if fixed - set(blocks):
             raise ValueError("unknown fixed shot")
@@ -76,8 +83,20 @@ def check(text, rules, trace_shots=None):
     if not isinstance(must, dict) or ("must" in rules and not must):
         raise ValueError("expected shot-specific required phrases")
     failures = []
+    if overrides and find(STRONG, opening) and (not selected or
+            find(r"全程|每一镜|throughout|every shot", opening)):
+        failures.append(("goal", "camera_override"))
+    for shot, kind in overrides.items():
+        block = blocks[shot]
+        if kind == "fixed":
+            continue
+        if (find(STRONG, block)
+                or (kind == "stabilized" and not STABILIZED.search(block))
+                or (kind in ("off","stabilized") and find(
+                    r"手持(?:感|摄影|拍摄|镜头|机位|跟拍)|hand[- ]?held", block))):
+            failures.append((shot,"camera_override"))
     for key in sorted(fixed):
-        if not FIXED.search(blocks[key]) or find(STRONG, blocks[key]) or find(FRAME + r"[^。,.，]{0,32}?" + MOVE, blocks[key]):
+        if not LOCKED.search(blocks[key]) or find(STRONG, blocks[key]) or find(FRAME + r"[^。,.，]{0,32}?" + MOVE, blocks[key]):
             failures.append((key,"fixed_exception"))
 
     for shot, phrases in must.items():
@@ -89,7 +108,7 @@ def check(text, rules, trace_shots=None):
     if not selected:
         return failures
     if (not find(STRONG, opening) or not find(FRAME + r"[^。.\n]{0,42}" + MOVE, opening)
-            or (not fixed and find(LOCK, opening)) or find(r"(?:不要|避免|禁止|没有|without |avoid |no )" + STRONG, opening)):
+            or (not fixed and not overrides and find(LOCK, opening)) or find(r"(?:不要|避免|禁止|没有|without |avoid |no )" + STRONG, opening)):
         failures.append(("goal", "visible_handheld_and_frame_motion"))
     if find(r"掌机|摄影师|摄影机操作员|camera(?:man| operator)|operator['’]s", text):
         failures.append(("prompt", "operator_wording"))
@@ -101,6 +120,8 @@ def check(text, rules, trace_shots=None):
         if prior and motion_fingerprint(raw)==prior:
             failures.append((shot,"unchanged_motion"))
         block = re.sub(r"\{[^{}]*\}|“[^”]*”", "", raw)
+        if STABILIZED.search(block) and rules.get("profile_visible"):
+            failures.append((shot, "conflicting_support"))
         if find(LOCK, block):
             failures.append((shot, "locked_frame"))
         evidence = []
@@ -114,7 +135,10 @@ def check(text, rules, trace_shots=None):
         elif all(e in seen for e in evidence):
             failures.append((shot, "repeated_motion"))
         seen.update(dict.fromkeys(evidence, shot))
-        hold = list(re.finditer(REST, block, re.I))
+        rest = REST
+        if rules.get("profile_visible"):
+            rest += r"|停住不动|站定不动|保持静止|停下脚步|stands? still|comes? to rest"
+        hold = list(re.finditer(rest, block, re.I))
         tail = block[hold[-1].start():] if hold else block
         if (hold or shot in holds) and not find(
                 FRAME + r"[^。.\n]{0,24}(?:仍|还在|继续|持续|依然|keeps?|continues?|still)[^。.\n]{0,20}" + MOVE, tail):

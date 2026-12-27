@@ -42,6 +42,28 @@ After compression or a local revision, read the affected shot against the approv
 
 Every video prompt needs a project record and a derived direction.json. Whichever role receives the direction records it. Use the same Python commands below even when another role started the project. On receiving the brief, save the relevant director words verbatim in director.txt at the project version root, including scope, exclusions and negation. Keep this local. Never reconstruct the brief from the model prompt. The tools have no access to unsaved conversations.
 
+### Selected camera default
+
+Before the first draft, resolve the active Profile selection and its applicable shooting style. Read only common, directing and the selected project line. The receiving assistant records the decision locally. Never search an entire private file for a trigger. Do not infer a choice from a preference example, a condition, an unrelated line, a historical take or a missing source. Keep the director's actual words in director.txt even when they say nothing about camera support.
+
+When the chosen view explicitly defaults the applicable shots to visible handheld, save **one** reviewed, complete rule in profile-camera.json beside director.txt. This file is the opt-in for this project revision. Use the source locator with revision, the selected line (null when absent) and the actual section, which must be common, directing or that line. The following synthetic example applies to one shot only.
+
+~~~json
+{"project":"film/v1","source":"guide@2","line":"strand","section":"strand","quote":"本组实拍默认采用明显手持。","default":"visible","applies":{"S1/G1":["01"]}}
+~~~
+
+Use "all" as the value of applies only when the entire film qualifies. A unit value can also be "all". For mixed footage list only eligible shots. Register intentional rests under holds. Omit the file for unselected or inapplicable defaults. Other styles still use the approved camera and visual goal checks. Invalid evidence stops registration for review. The parser verifies the supplied decision and its fingerprint. It cannot see an unrecorded selection, authenticate a quotation or detect upstream changes without a refreshed excerpt.
+
+Current explicit direction and approved shot support govern. Distinguish restrained handheld, disabled handheld, locked and stabilized setups. The existing --mode none says no positive director request. An applicable selected default still binds unless an actual override applies. A named-only visible request uses --mode scoped. For one-shot exceptions use the existing fixed map below or a unit's exceptions map. Use the exact director clause including the GU and shot with source "director.txt". For a separately approved shot use its actual approval locator prefixed by "approved:". Kinds are fixed, stabilized, restrained and off. Resolve contradictory or unfamiliar instructions against the source before drafting.
+
+~~~json
+{"S1/G1":{"exceptions":{"02":{"kind":"stabilized","source":"approved:board-r2/02","quote":"稳定器沿窗滑行。"}}}}
+~~~
+
+Register and prepare using the same commands below, including through a coordinator forwarding these arguments. Read the prepared rules before writing. Check origin, effective shots and exceptions. Preserve explicit feedback under director_shots. A change of selection, scope or source requires reviewed registration and fresh receipts with --previous. Work in a new revision for frozen material. Never rewrite earlier drafts in bulk.
+
+### Registration and preparation
+
 From the skill directory, register once and prepare each draft in its own existing directory before writing. Use project/version/scene/GU/take as the scope. Keep one root per project version. Nested roots stop validation.
 
 ~~~sh

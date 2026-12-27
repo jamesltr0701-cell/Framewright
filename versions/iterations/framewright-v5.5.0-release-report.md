@@ -7,3 +7,7 @@ This changes the video CLI input contract. Re-register historical work from the 
 ## Same-version correction
 
 The role receiving a shot revision now records it directly. The [current shot command](../../skill/framewright/references/craft/camera-motion.md#current-shot-feedback) accepts the director's spoken wording and binds the target separately. The original 5.5.0 archives remain unchanged. Use the active skill for this correction.
+
+## Selected camera defaults
+
+The [active intake](../../skill/framewright/references/craft/camera-motion.md#selected-camera-default) can carry one reviewed, project-scoped visible handheld default into the goal and eligible shots on the first draft. A separate local excerpt preserves director wording and source attribution. Existing projects without that input keep their receipt format. No archives, profiles or historical drafts are migrated.

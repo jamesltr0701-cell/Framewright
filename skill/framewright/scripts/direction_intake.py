@@ -99,6 +99,91 @@ def base_words(source, notes, project):
     return source[:-len(suffix)] if suffix else source
 
 
+# One reviewed, project-local excerpt from the selected directing view. Never read
+# the private profile, follow a locator, or splice the excerpt into director.txt.
+PROFILE = "profile-camera.json"
+LOCKED = re.compile(FIXED.pattern + r"|固定镜|静止机位|固定摄影机", re.I)
+STABILIZED = re.compile(r"稳定器|斯坦尼康|斯坦尼堪|斯坦尼卡姆|steadicam|gimbal|stabili[sz]ed (?:shot|camera)", re.I)
+RESTRAINT = re.compile(
+    r"(?:不要|别|避免|不用|不需要)(?:太|这么|那么)?(?:明显|强烈)(?:的)?手持"
+    r"|(?:克制|轻微|极轻|细微|轻柔|很轻|微弱|收敛|弱化|减弱|低强度|轻度|轻)(?:的|一点|一些|地|使用|\s)*手持"
+    r"|手持[^。！？,，\n]{0,12}(?:克制|轻微|细微|轻一点|轻些|很轻|微弱|收敛|减弱|不要太明显|别太明显|别太晃)"
+    r"|(?:subtle|restrained|gentle|slight|light) hand[- ]?held|hand[- ]?held (?:motion )?(?:subtle|restrained)", re.I)
+OFF = re.compile(
+    r"(?:不用|不需要|不采用|不要|避免|别用|取消|关闭|禁用|禁止|去掉|不做|没有|无|不想要|别|不)(?:再|用|有|太|明显|强烈|任何|的|\s)*手持"
+    r"|手持(?:感|效果|摄影)?(?:关掉|取消|关闭|不要了|禁用|停用)"
+    r"|\b(?:no|without|avoid|disable|not|do not use|don't use) (?:visible |pronounced |strong )?hand[- ]?held", re.I)
+NONDEFAULT = re.compile(
+    r"[?？]|例如|举例|示例|比如|假如|如需|如果|仅当|只有|除非|才用|可选|可以|视情况|是否|按需|曾经|不默认|"
+    r"仅在|需要时|必要时|有时|当.{0,24}时|取决于|才采用|视需要|条件|可采用|可考虑|备选|可用|"
+    r"\b(?:example|if|when|unless|optional|may|might|could|would|sometimes|not|never)\b", re.I)
+
+
+def support(text):
+    for kind, pattern in (("fixed", LOCKED), ("stabilized", STABILIZED),
+                          ("restrained", RESTRAINT), ("off", OFF)):
+        if any(not NEGATED.search(text[:m.start()]) for m in pattern.finditer(text)):
+            return kind
+    return None
+
+
+def profile_choice(root, project):
+    path = root / PROFILE
+    if not path.exists() and not path.is_symlink():
+        return None
+    raw = load(path)
+    item = json.loads(raw, object_pairs_hook=unique)
+    need(isinstance(item, dict) and set(item) ==
+         {"project", "source", "line", "section", "quote", "applies", "default"}, "profile_camera_fields")
+    need(item["project"] == project, "profile_wrong_project")
+    section, line, quote = item["section"], item["line"], item["quote"]
+    need(label(item["source"]) and label(section) and label(quote) and
+         (line is None or label(line)) and section not in ("writing", "editing", "production", "evidence")
+         and section in ("common", "directing", line), "profile_wrong_section")
+    use = item["applies"]
+    if use != "all":
+        need(isinstance(use, dict) and use, "profile_camera_scope")
+        for key, shots in use.items():
+            parts(key, 2)
+            if shots != "all":
+                shot_list(shots)
+    need(item["default"] == "visible" and re.search(r"默认|\bdefault\b", quote, re.I)
+         and SIGNAL.search(quote) and not NONDEFAULT.search(quote)
+         and not support(quote) and not re.search(r"不|禁止|避免|取消|未启用|才启用", quote),
+         "profile_requires_explicit_default")
+    return dict(sha256=sha(raw), source=item["source"], section=section, line=line, applies=use)
+
+
+def camera_exceptions(units, text):
+    """Return unscoped words for film decisions. Preserve the original verbatim."""
+    remaining = text
+    for key, rule in units.items():
+        parts(key, 2)
+        need(isinstance(rule, dict), "direction_units")
+        need(isinstance(rule.get("fixed", {}), dict), "invalid_fixed_exception")
+        for quote in rule.get("fixed", {}).values():
+            if label(quote):
+                remaining = remaining.replace(quote, "")
+        if "exceptions" not in rule:
+            continue
+        overrides = rule["exceptions"]
+        need(isinstance(overrides, dict) and overrides, "invalid_camera_exception")
+        for shot, item in overrides.items():
+            need(label(shot) and shot not in rule.get("fixed", {}) and isinstance(item, dict)
+                 and set(item) == {"kind", "source", "quote"} and label(item["quote"])
+                 and label(item["source"]) and item["kind"] in ("fixed", "stabilized", "off", "restrained")
+                 and support(item["quote"]) == item["kind"], "invalid_camera_exception")
+            if item["source"] == SOURCE:
+                quote = item["quote"]
+                need(quote in text and mentions(quote, key.split("/")[-1]) and mentions(quote, shot),
+                     "camera_exception_needs_scope")
+                remaining = remaining.replace(quote, "")
+            else:
+                need(item["source"].startswith("approved:") and label(item["source"][9:]),
+                     "camera_exception_needs_approval")
+    return remaining
+
+
 def derive(root, project, mode, units, notes=None, source=None):
     parts(project,2)
     source = load(root/SOURCE) if source is None else source
@@ -109,49 +194,63 @@ def derive(root, project, mode, units, notes=None, source=None):
             r"全片|整部|所有镜头|全程|throughout|every shot",line,re.I)), "use_shot_note")
     need(text and text.casefold() not in {"none","null","n/a","-","tbd","无","待定","未知","unknown"},
          "director_words_required")
+    need(isinstance(units,dict),"direction_units")
+    profile = profile_choice(root, project)
+    requested = mode
+    verbatim = text
+    if profile or any(isinstance(rule,dict) and "exceptions" in rule for rule in units.values()):
+        text = camera_exceptions(units, text)
     matches = list(SIGNAL.finditer(text))
     positive = [m for m in matches if not NEGATED.search(text[:m.start()])]
     need(not (positive and len(positive)!=len(matches)), "conflicting_direction_split_or_clarify")
     limited = re.search(r"(?:仅|只在|只有|特定)\s*(?:在|第)?\s*(?:[A-Za-z]+[0-9]+|[0-9一二三四五六七八九十]+镜)|\bonly (?:in )?(?:shot |gu|scene )", text,re.I)
     need(not (positive and limited and mode!="scoped"), "scoped_direction_required")
+    override = support(text) if profile else None
+    if override:
+        need(not re.search(r"(?:^|\W)(?:GU?|S|shot)\s*\d+|第.{1,4}镜|这(?:条|镜|个镜头)|\d+\s*镜",text,re.I),
+             "camera_exception_needs_scope")
+        need(not positive and mode in (None,"none"), "conflicting_camera_direction")
+        mode = "none"
+    inherited = bool(profile and not override and not positive and not matches and mode in (None,"none"))
+    if inherited:
+        mode = "visible" if profile["applies"] == "all" else "scoped"
     if mode is None and positive:
         mode = "visible"
     need(mode in ("visible","none","scoped"),"explicit_mode_required")
     need(not (positive and mode=="none"),"visible_handheld_omitted")
     need(not (matches and not positive and mode!="none"),"negative_direction_conflict")
-    need(isinstance(units,dict),"direction_units")
-    scoped = False
+    scoped = inherited
     exceptions = False
     for key, rule in units.items():
         parts(key,2)
-        need(isinstance(rule,dict) and rule and not set(rule)-{"handheld","fixed","must","holds"},
+        need(isinstance(rule,dict) and rule and not set(rule)-{"handheld","fixed","must","holds","exceptions"},
              "unknown_direction_fields")
         if "handheld" in rule:
-            need(mode=="scoped","cannot_replace_project_default")
+            need(mode=="scoped" and not inherited,"cannot_replace_project_default")
             if rule["handheld"]!="all":
                 shot_list(rule["handheld"])
             scoped = True
         if "fixed" in rule:
             exceptions = True
             fixed = rule["fixed"]
-            need(mode=="visible" and isinstance(fixed,dict) and fixed,"invalid_fixed_exception")
+            need((mode=="visible" or inherited) and isinstance(fixed,dict) and fixed,"invalid_fixed_exception")
             for shot, quote in fixed.items():
-                need(label(shot) and label(quote) and quote in text and FIXED.search(quote)
+                need(label(shot) and label(quote) and quote in verbatim and FIXED.search(quote)
                      and mentions(quote,key.split("/")[-1])
                      and mentions(quote,shot)
                      and not NEGATED.search(quote[:FIXED.search(quote).start()]),
                      "fixed_exception_needs_director_words")
         if "holds" in rule:
             shot_list(rule["holds"])
-            need(mode=="visible" or "handheld" in rule,"hold_outside_handheld")
+            need(mode=="visible" or inherited or "handheld" in rule,"hold_outside_handheld")
         if "must" in rule:
             need(isinstance(rule["must"],dict) and rule["must"],"invalid_must")
             for shot, words in rule["must"].items():
                 need(label(shot),"invalid_must_shot")
                 shot_list(words)
-    if mode=="visible" and FIXED.search(text):
+    if mode=="visible" and FIXED.search(text) and not inherited:
         need(exceptions, "fixed_exception_needs_scope")
-    if mode=="scoped":
+    if mode=="scoped" and not inherited:
         need(scoped and not re.search(r"全程|全片|每一镜|每个镜头|整部|throughout|every shot",text,re.I),
              "scoped_direction_conflict")
         if positive:
@@ -159,6 +258,12 @@ def derive(root, project, mode, units, notes=None, source=None):
                  all(mentions(text,k.split("/")[-1]) for k,v in units.items() if "handheld" in v),
                  "scoped_direction_needs_unit_in_source")
     result = dict(project=project, source_sha256=sha(source), mode=mode, units=units)
+    if profile:
+        result["profile"] = profile
+        result["requested_mode"] = requested
+        result["origin"] = "profile" if inherited else "director"
+        if override:
+            result["support"] = override
     if notes:
         result["notes"] = notes
     return result
@@ -168,16 +273,31 @@ def expected(directory, scope):
     root = project_root(directory)
     raw = load(root/BRIEF)
     brief = json.loads(raw,object_pairs_hook=unique)
-    need(isinstance(brief,dict) and set(brief)-{"notes"}=={"project","source_sha256","mode","units"},
+    need(isinstance(brief,dict) and set(brief)-{"notes","profile","requested_mode","origin","support"}=={"project","source_sha256","mode","units"},
          "director_brief_fields")
     notes = brief.get("notes",[])
     source = load(root/SOURCE)
-    need(brief == derive(root,brief["project"],brief["mode"],brief["units"],notes,source),"director_source_changed")
+    need(brief == derive(root,brief["project"],brief.get("requested_mode",brief["mode"]),brief["units"],notes,source),"director_source_changed")
     project,version,scene,gu,take = parts(scope,5)
     need(brief["project"]==project+"/"+version, "direction_wrong_project")
     rules = dict(brief["units"].get(scene+"/"+gu,{}))
     if brief["mode"]=="visible":
         rules["handheld"]="all"
+    provenance = {}
+    if "profile" in brief:
+        evidence = brief["profile"]
+        origin = brief["origin"]
+        if origin == "profile" and brief["mode"] == "scoped":
+            shots = evidence["applies"].get(scene+"/"+gu)
+            if shots:
+                rules["handheld"] = shots
+            else:
+                origin = "out_of_scope"
+        if "support" in brief:
+            rules["support"] = brief["support"]
+        provenance = dict(origin=origin, profile_sha256=evidence["sha256"])
+    if provenance and provenance["origin"] == "profile":
+        rules["profile_visible"] = True
     if notes:
         # Only the affected unit needs a fresh receipt. Preserve all base constraints.
         relevant = [n for n in notes if n["scope"].split("/")[2:4]==[scene,gu]]
@@ -187,16 +307,24 @@ def expected(directory, scope):
         if relevant:
             effective["notes"] = relevant
         raw = encode(effective)
+        if provenance and relevant:
+            provenance["director_shots"] = sorted({n["shot"] for n in relevant})
         for note in relevant:
             shot = note["shot"]
             need(shot not in rules.get("fixed",{}),"fixed_exception_conflict")
+            need(shot not in rules.get("exceptions",{}) and rules.get("support") not in ("fixed","stabilized"),
+                 "camera_exception_conflict")
             if rules.get("handheld")!="all":
                 rules["handheld"] = sorted(set(rules.get("handheld",[])) | {shot})
             if note["before"]:
                 rules.setdefault("revise_motion",{})[shot] = note["before"]
+    mode = brief["mode"]
+    if provenance.get("origin") == "out_of_scope":
+        mode = "none"
+    if mode == "none" and "handheld" in rules:
+        mode = "scoped"
     return dict(scope=scope, directory=directory.resolve().relative_to(root).as_posix(),
-                brief_sha256=sha(raw), mode=("scoped" if brief["mode"]=="none" and
-                "handheld" in rules else brief["mode"]), rules=rules)
+                brief_sha256=sha(raw), mode=mode, rules=rules, **provenance)
 
 
 def verified(directory, scope=None):
@@ -278,12 +406,14 @@ def record_note(directory, scope, supplied, words):
     current, receipt_hash = verified(directory,scope)
     shot,before = focus(directory,scope,supplied)
     need(shot not in current["rules"].get("fixed",{}),"fixed_exception_conflict")
+    need(shot not in current["rules"].get("exceptions",{}) and
+         current["rules"].get("support") not in ("fixed","stabilized"), "camera_exception_conflict")
     brief = json.loads(original[1],object_pairs_hook=unique)
     notes = brief.get("notes",[])
     note = dict(scope=scope,shot=shot,words=words,before=before)
     if not notes or notes[-1]!=note:
         source = original[0]+("\n"+words+"\n").encode()
-        updated = derive(root,brief["project"],brief["mode"],brief["units"],notes+[note],source)
+        updated = derive(root,brief["project"],brief.get("requested_mode",brief["mode"]),brief["units"],notes+[note],source)
         changed = []
         try:
             for path,old,new in zip(paths,original,(source,encode(updated),None)):
@@ -347,7 +477,10 @@ def main():
                 data = expected(directory,args.scope)
                 key = "direction_sha256"
                 value = write(directory/RECEIPT,data,args.previous)
-        print(json.dumps({"status":"RECORDED","mode":data["mode"],key:value,"can_submit":False}))
+        report = {"status":"RECORDED","mode":data["mode"],key:value,"can_submit":False}
+        if "origin" in data:
+            report["origin"] = data["origin"]
+        print(json.dumps(report))
         return 0
     except (OSError,ValueError,TypeError,KeyError,AttributeError,RecursionError) as exc:
         print(json.dumps(dict(status="HOLD",reason=str(exc),can_submit=False)))

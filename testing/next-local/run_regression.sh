@@ -67,3 +67,4 @@ printf '%s\n' 'Create one landscape 16:9 monochrome storyboard board with four e
 
 "$PYTHON_BIN" "$SCRIPT_DIR/test_direction.py"
 "$PYTHON_BIN" "$SCRIPT_DIR/test_shot_note.py"
+"$PYTHON_BIN" "$SCRIPT_DIR/test_profile_camera.py"
