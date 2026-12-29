@@ -5,7 +5,7 @@ description: Plan shots and generation units or compile a scene idea, screenplay
 
 # Framewright
 
-**v5.6.0**. At first use, read the frontmatter and section headings of [Core](references/framewright.md). Verify its `version` matches this entrypoint. Before any Framewright output, state exactly `Loaded: Framewright v<version>` using that value. Stop and report an unreadable or mismatched version.
+**v5.6.1**. At first use, read the frontmatter and section headings of [Core](references/framewright.md). Verify its `version` matches this entrypoint. Before any Framewright output, state exactly `Loaded: Framewright v<version>` using that value. Stop and report an unreadable or mismatched version.
 
 Framewright owns an explicit Framewright request through planning, compilation and follow-up revisions. Use only its registered compiler sources. Compare another prompt skill only on a separate, explicitly requested comparison.
 
@@ -22,7 +22,7 @@ Read the authoritative Core sections for the current scope, permissions, materia
 
 ## Scene grouping before the first proposal
 
-For every film planning assignment, follow [scene grouping](references/gu-planning.md). Register with --production. Use [gu_plan.py](scripts/gu_plan.py) suggest before proposing units, check before sharing timed boards and record the reviewed plan before prepare. Start with the compatible location uploads for each scene, then test the fewest feasible units. Explain only necessary extra groups. Never turn a rough character count into a mandatory cut. Keep a standalone one-unit draft lightweight. Re-register legacy film briefs before expanding work. Do not ask the director for a GU number.
+For every film planning assignment, follow [scene grouping](references/gu-planning.md). Register with --production. Before quoting any initial count or boundary, run [gu_plan.py](scripts/gu_plan.py) suggest and present its complete PROVISIONAL result. Reopen an existing proposal with show. If evidence is missing or stale, stop before quoting numbers. Run check after timing, record only after review, then prepare. Never backfill a skipped proposal from a later board. Start with the compatible location uploads for each scene, then test the fewest feasible units. Explain only necessary extra groups. Never turn a rough character count into a mandatory cut. Keep a standalone one-unit draft lightweight. Re-register legacy film briefs before expanding work. Do not ask the director for a GU number.
 
 ## Plan and compile
 

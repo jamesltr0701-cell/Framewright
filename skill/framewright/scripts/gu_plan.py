@@ -7,6 +7,8 @@ import re
 from direction_intake import encode, label, load, need, parts, sha, unique, updating, write
 
 PLAN = "gu-plan.json"
+PROPOSAL = "gu-proposal.json"
+CHECK = "gu-check.json"
 REVIEW = "gu-review.json"
 SINGLE = "gu-single.json"
 
@@ -144,8 +146,18 @@ def reference_catalog(root,data):
     return assets
 
 
-def review(root,final=True):
-    data=sources(root,read(root/PLAN))
+def check_role(asset,ref,location,sid):
+    if "role" in asset:
+        need(asset["role"] in (("location",) if ref in location else ("prop","cast")),
+             "wrong_reference_role:"+ref)
+    if "scope" in asset:
+        need(isinstance(asset["scope"],list) and sid in asset["scope"],
+             "reference_out_of_scope:"+ref)
+
+
+def review(root,final=True,*,data=None):
+    if data is None:
+        data=sources(root,read(root/PLAN))
     parts(data["project"],2)
     limit=seconds(data.get("limit",30))
     rate=data.get("han_per_30s",75)
@@ -203,6 +215,25 @@ def review(root,final=True):
             row=dict(scene=sid,locations=location,first=ids[0],last=ids[-1],initial=1)
             rows.append(row)
             if not final:
+                pending=[]
+                for ref in roles:
+                    asset=assets.get(ref)
+                    if asset and ("path" in asset or "sha256" in asset or asset.get("status")=="approved"):
+                        pin(root,asset)
+                    if not asset or asset.get("status")!="approved":
+                        pending.append(ref)
+                    if asset:
+                        check_role(asset,ref,location,sid)
+                if pending:
+                    row["pending_refs"]=pending
+                title=scene.get("title") or upstream.get(sid,{}).get("heading")
+                if title:
+                    row["title"]=title
+                for field,beat in (("opening",beats[0]),("closing",beats[-1])):
+                    if beat.get("action"):
+                        row[field]=beat["action"]
+                if index:
+                    row["separate"]=reason["why"]
                 row.update(estimate(beats,limit,rate))
                 if upstream and len(blocks)==1 and not any("dialogue" in b for b in beats):
                     n=upstream[sid]["han"]
@@ -215,6 +246,7 @@ def review(root,final=True):
                 if all("seconds" in b for b in beats):
                     proposed,_=partition(beats,limit)
                     row.update(initial=len(proposed),needs_timing=False,
+                               timed_s=round(float(sum(timing(b)[0] for b in beats)),3),
                                cut_after=[ids[end-1] for _,end in proposed[:-1]],long_scene_hint=None)
                 locked=block.get("lock")
                 if locked:
@@ -227,12 +259,7 @@ def review(root,final=True):
                 asset=assets.get(ref)
                 need(asset and asset.get("status")=="approved" and label(asset.get("version")),
                      "unapproved_reference:"+ref)
-                if "role" in asset:
-                    need(asset["role"] in (("location",) if ref in location else ("prop","cast")),
-                         "wrong_reference_role:"+ref)
-                if "scope" in asset:
-                    need(isinstance(asset["scope"],list) and sid in asset["scope"],
-                         "reference_out_of_scope:"+ref)
+                check_role(asset,ref,location,sid)
                 pin(root,asset)
                 active.append(asset)
             material={a["sha256"] for a in active}
@@ -292,15 +319,127 @@ def read_lock(root,link,project,scene,ids):
     return fixed
 
 
+# The proposal keeps facts known before rehearsal. Final unit boundaries and shot
+# lists are outputs. Adding rehearsal data cannot retroactively change that first read.
+TIMING = ("seconds", "lead", "tail", "cut_before")
+
+
+def plan_data(root):
+    data=sources(root,read(root/PLAN))
+    pin(root,data["script"])
+    brief=root/"director-brief.json"
+    if brief.exists() or brief.is_symlink():
+        need(read(brief)["project"]==data["project"],"wrong_gu_project")
+    return data
+
+
+def proposal(root,data,prior=None):
+    """Replay the original estimate against current evidence without copying the script."""
+    from copy import deepcopy
+    base=deepcopy(data)
+    timing=[]
+    for scene in base["scenes"]:
+        for block in scene["blocks"]:
+            block.pop("units",None)
+            for beat in block["beats"]:
+                timing.append({k:beat.pop(k) for k in TIMING if k in beat})
+    basis=sha(encode(base))
+    if prior is not None:
+        need(prior.get("basis_sha256")==basis,"proposal_sources_changed_run_suggest")
+        original=prior["timing"]
+        need(isinstance(original,list) and len(original)==len(timing),"invalid_proposal_timing")
+        for then,now in zip(original,timing):
+            need(isinstance(then,dict) and all(k in now and encode(now[k])==encode(v)
+                 for k,v in then.items()),"proposal_timing_changed_run_suggest")
+        timing=original
+    sequence=iter(timing)
+    for scene in base["scenes"]:
+        for block in scene["blocks"]:
+            for beat in block["beats"]:
+                beat.update(next(sequence))
+    rows=review(root,False,data=base)
+    return dict(schema=1,basis_sha256=basis,timing=timing,**rows)
+
+
+def require_proposal(root,data,*,presenting=False):
+    raw=load(root/PROPOSAL)
+    stored=json.loads(raw,object_pairs_hook=unique)
+    # For presentation, even added timing must be reflected in the displayed rows.
+    expected=proposal(root,data,None if presenting else stored)
+    need(raw==encode(expected),"proposal_changed_or_stale_run_suggest")
+    return expected,sha(raw)
+
+
+def suggest(root,previous):
+    path=root/PROPOSAL
+    result=proposal(root,plan_data(root))
+    need(result==proposal(root,plan_data(root)),"plan_changed_during_suggestion")
+    if path.exists() or path.is_symlink():
+        raw=load(path)
+        if raw!=encode(result):
+            need(previous==sha(raw),"use_previous_proposal_sha256")
+            # Preserve the first proposal and every superseded revision without overwriting.
+            write(root/("gu-proposal-"+previous+".json"),raw,None)
+    return result,write(path,result,previous)
+
+
+def assessed(root):
+    data=plan_data(root)
+    _,receipt=require_proposal(root,data)
+    result=review(root,True,data=data)
+    result["proposal_sha256"]=receipt
+    proof=dict(project=result["project"],proposal_sha256=receipt,
+               assessed_sha256=sha(encode(result)))
+    result["check_sha256"]=sha(encode(proof))
+    return result,proof
+
+
+def checked(root):
+    result,proof=assessed(root)
+    need(load(root/CHECK)==encode(proof),"gu_review_stale_run_check")
+    return result
+
+
+def verified_review(root):
+    result=checked(root)
+    need(read(root/REVIEW)==result,"gu_review_stale")
+    return result
+
+
+def run_stage(root,action,previous=None):
+    need(previous is None or action in ("suggest","record"),"previous_only_for_suggest_or_record")
+    if action=="show":
+        offer,pin_value=require_proposal(root,plan_data(root),presenting=True)
+        return dict(offer,proposal_sha256=pin_value)
+    if action=="verify":
+        return verified_review(root)
+    with updating(root):
+        if action=="suggest":
+            offer,pin_value=suggest(root,previous)
+            return dict(offer,proposal_sha256=pin_value)
+        if action=="check":
+            cache=root/CHECK
+            before=sha(load(cache)) if cache.exists() or cache.is_symlink() else None
+            result,proof=assessed(root)
+            need((result,proof)==assessed(root),"plan_changed_during_check")
+            # This is a replaceable computation, never the director's review.
+            write(cache,proof,before)
+            return result
+        need(action=="record","unknown_gu_stage")
+        result=checked(root)
+        need(result==checked(root),"plan_changed_during_review")
+        digest=write(root/REVIEW,result,previous)
+        return dict(result,review_sha256=digest)
+
+
 def present(root):
-    return any((root/name).exists() or (root/name).is_symlink() for name in (PLAN,REVIEW))
+    return any((root/name).exists() or (root/name).is_symlink() for name in (PLAN,PROPOSAL,CHECK,REVIEW))
 
 
 def binding(root,scope):
     film,version,scene,gu,_=parts(scope,5)
-    actual=review(root)
+    actual=verified_review(root)
     need(actual["project"]==film+"/"+version,"wrong_gu_project")
-    need(read(root/REVIEW)==actual,"gu_review_stale")
     key=scene+"/"+gu
     need(key in actual["units"],"gu_outside_plan:"+key)
     return actual["units"][key]
@@ -319,28 +458,22 @@ def compare(receipt,model,shots,booked=None):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
-    parser.add_argument("action",choices=("suggest","check","record"))
+    parser.add_argument("action",choices=("suggest","show","check","record","verify"))
     parser.add_argument("project_root",type=Path)
     parser.add_argument("--previous")
     parser.add_argument("--full",action="store_true")
     args=parser.parse_args()
     try:
         root=args.project_root.resolve(strict=True)
-        need(not args.previous or args.action=="record","record_only")
-        if args.action=="record":
-            with updating(root):
-                result=review(root)
-                need(result==review(root),"plan_changed_during_review")
-                digest=write(root/REVIEW,result,args.previous)
-        else:
-            result=review(root,args.action=="check")
-        summary=dict(project=result["project"],count=result["count"],scenes=result["scenes"][:6])
-        if len(result["scenes"])>6:
-            summary["more"]=len(result["scenes"])-6
-        if args.action=="record":
-            summary["review_sha256"]=digest
-            result["review_sha256"]=digest
-        print(json.dumps(dict(status="PROVISIONAL" if args.action=="suggest" else "CHECKED",
+        result=run_stage(root,args.action,args.previous)
+        presenting=args.action in ("suggest","show")
+        summary={k:result[k] for k in ("project","count","proposal_sha256","check_sha256","review_sha256")
+                 if k in result}
+        rows=result["scenes"]
+        summary["scenes"]=rows if presenting else rows[:6]
+        if not presenting and len(rows)>6:
+            summary["more"]=len(rows)-6
+        print(json.dumps(dict(status="PROVISIONAL" if presenting else "CHECKED",
             can_submit=False,**(result if args.full else summary)),ensure_ascii=False))
         return 0
     except (OSError,KeyError,ValueError,TypeError,AttributeError,IndexError,RecursionError,ArithmeticError) as error:

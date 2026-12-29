@@ -10,13 +10,15 @@
 
 [先按场景分组](skill/framewright/references/gu-planning.md)。先看能一起上传的场景参考，一场先排一组。对白字数只供粗估。按实排秒数和衔接素材核对最少可行组数，保留导演已批准的边界。制作项目在写词前和编译时都会重查。
 
+首轮提案须由 Python 先生成全片分组回执。后续核时、审定、编译与统筹复核逐步回查。资料变更后保留旧提案，重新核对。旧项目不倒填历史决定。
+
 ## 试一场戏
 
 ```text
 $framewright 用三镜设计交钥匙。前台翻牌之前不能露出 407。先给我切点，暂不写视频提示词。
 ```
 
-[当前版本说明](versions/iterations/framewright-v5.6.0-release-report.md) · [安装包](skill/framewright/) · [英文完整手册](README.md)。[导演指令登记](skill/framewright/references/craft/camera-motion.md#visible-handheld-on-the-first-draft)是视频初稿必经步骤。全片要求逐组继承，未登记会停止。正式编译前核对当前模型、批准范围和机位依赖。生成和付费另行授权。
+[当前版本说明](versions/iterations/framewright-v5.6.1-release-report.md) · [安装包](skill/framewright/) · [英文完整手册](README.md)。[导演指令登记](skill/framewright/references/craft/camera-motion.md#visible-handheld-on-the-first-draft)是视频初稿必经步骤。全片要求逐组继承，未登记会停止。正式编译前核对当前模型、批准范围和机位依赖。生成和付费另行授权。
 
 ## 安装
 

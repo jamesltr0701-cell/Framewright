@@ -31,5 +31,6 @@ def two(root,project,second="G2",different_scene=False):
         block['units'].append(dict(id=second,beats=["b"]))
     save(root/'gu-plan.json',d)
     scripts=Path(os.environ.get("FW_TEST_SCRIPTS",Path(__file__).resolve().parents[2]/'skill/framewright/scripts'))
-    subprocess.run([sys.executable,'-B',str(scripts/'gu_plan.py'),'record',str(root)],
-                   check=True,stdout=subprocess.PIPE)
+    for stage in ("suggest","check","record"):
+        subprocess.run([sys.executable,"-B",str(scripts/"gu_plan.py"),stage,str(root)],
+                       check=True,stdout=subprocess.PIPE)

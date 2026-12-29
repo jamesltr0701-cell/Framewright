@@ -1,6 +1,6 @@
 ---
 project_name: "Framewright"
-version: "5.6.0"
+version: "5.6.1"
 author: "Tairan Li"
 language: "en" # Language of this specification. Prompt prose follows §8.7.
 compiler_mode: "asset_aware_storyboard_to_video"
@@ -412,7 +412,7 @@ Prefer positive containment language when possible.
 
 ### 8.9 Generation-Unit Feasibility Gate
 
-Run the [scene grouping check](gu-planning.md) before the first proposal, before freezing a timed plan and before generating any production prompt. First group the actual or intended uploads, prioritizing location. Start with one source per compatible scene block. Explain every extra group using incompatible assets, measured capacity or an explicit director decision. Where duration is uncertain, prefer fewer units and rehearse internally. Treat ordinary Chinese speech density only as an initial estimate. Only after testing the minimum source count choose the cut that preserves the performance.
+Run the [scene grouping check](gu-planning.md) before the first proposal, before freezing a timed plan and before generating any production prompt. Use the actual suggest result and gu-proposal.json for the first grouping. A later check, record or compile cannot create this evidence. First group the actual or intended uploads, prioritizing location. Start with one source per compatible scene block. Explain every extra group using incompatible assets, measured capacity or an explicit director decision. Where duration is uncertain, prefer fewer units and rehearse internally. Treat ordinary Chinese speech density only as an initial estimate. Only after testing the minimum source count choose the cut that preserves the performance.
 
 For an open plan, start with one generation unit per uninterrupted scene in its main playing space. Keep it together when the action is playable within the selected route and the necessary spatial and material states can coexist. Views through the same space or a planned move across a threshold can belong to one continuous beat. A repeated location in a later dramatic scene does not make those scenes one unit.
 

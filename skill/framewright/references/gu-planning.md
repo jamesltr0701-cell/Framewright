@@ -12,15 +12,30 @@ The Prompt role owns the plan. Use the director's words and existing records. Do
 
 Use scripts/gu_plan.py from this Skill. The operator prepares gu-plan.json in the project version root next to director.txt. Register the project through direction_intake.py register with --production (also available through the Slatewright preflight wrapper). Registering with a plan already present automatically selects production mode. The mode persists if files disappear. A standalone draft without a plan binds to its first scene and GU, including subsequent takes of that GU. To expand a standalone test, register the project with --production and the exact previous brief digest. Preserve earlier approved material.
 
+### Before showing any counts
+
+Once authorized to plan, pin the actual script and collect the current scene order and upload evidence. Include short action descriptions in beat.action and a useful scene title where available. Use the production-approved text or script excerpt already on file. Unavailable images can have provisional IDs. Report those references as pending. Respect read-only standby. Never invent an approval or ask the director for a digest.
+
 ~~~sh
 python3 -B scripts/gu_plan.py suggest PROJECT
-python3 -B scripts/gu_plan.py check PROJECT
-python3 -B scripts/gu_plan.py record PROJECT
+python3 -B scripts/gu_plan.py show PROJECT
 ~~~
 
-Use suggest before presenting the first grouping. It accepts a provisional inventory and untimed beats. Check before presenting timed boards. Record only the reviewed plan after the applicable decision. Record creates gu-review.json. A replacement needs --previous and the current review SHA-256. The command never approves or edits the project plan. Check the existing director scope before any write. Use --full for all rows or diagnostics. A provisional result and a technical match grant no authority.
+Run suggest first. It creates gu-proposal.json and returns all blocks in story order. Present the returned PROVISIONAL count and rows. Explain each extra group from timing, a documented upload conflict or a director decision. Keep pending timing visible. Use show for a read-only replay when continuing a conversation or handing off through Slatewright. It recomputes and compares the rows. An unofficial chat estimate, a draft plan or a later board provides no evidence. If the replay fails, stop before presenting numbers. Never summarize a partial preview as the whole plan.
 
-For production, prepare and final video validation independently reload the source, approved references, grouping and review. A changed review requires fresh direction receipts for affected units. Keep the matching project and target, generated duration in the Slatewright booking, and ordered shot IDs when supplied. Framewright's model adapter still enforces the actual capabilities. A script revision requires reviewing the affected scopes again. Reuse only evidence that is current. Older unplanned project briefs should be registered from the original words before new work.
+The receipt binds the project, resolved script, available asset versions, scene sequence, upload sets, ordered actions, route and timing known at the proposal. Add numeric rehearsal timing, legal cut constraints, units and shots later. A subsequent check preserves the initial estimate and can produce a different measured count. If the source facts, existing times or a director lock change, first inspect the change. Run suggest with --previous and the exact SHA-256 of the current proposal to produce a revision. Superseded suggestions remain in gu-proposal-DIGEST.json. Do not delete, edit or silently replace past evidence.
+
+### After rehearsal and review
+
+~~~sh
+python3 -B scripts/gu_plan.py check PROJECT
+python3 -B scripts/gu_plan.py record PROJECT
+python3 -B scripts/gu_plan.py verify PROJECT
+~~~
+
+Run check before presenting timed boards. It requires the proposal, validates current approvals and writes a replaceable gu-check.json bound to the full timed plan. After actual review, record requires both earlier receipts. A revised gu-review.json requires --previous and its existing SHA-256. Neither action rewrites the plan or authorizes a submission. Use --full for detailed diagnostics. verify is read-only. Missing receipts must be resolved at the original stage. Never create them retroactively on a director's behalf.
+
+Preparation, final compilation and Slatewright verification reread the evidence. Use fresh direction receipts for affected units. Keep the target model, ordered shots and booked duration consistent. Unchanged units can reuse current evidence after the plan is reviewed again. For legacy projects, preserve the old decisions and run a new proposal from current sources before continuing production. Retain older files unchanged until the corresponding revision is authorized.
 
 ## Input
 

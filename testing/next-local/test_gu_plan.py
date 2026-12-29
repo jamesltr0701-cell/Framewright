@@ -195,20 +195,172 @@ class Planner(unittest.TestCase):
         self.d['assets']={'$file':'gu-plan.json'}
         with self.assertRaisesRegex(ValueError,'invalid_source_path'):self.assess()
 
+    def stage(self,action,*args,ok=True):
+        return self.cli("gu_plan.py",action,self.root,*args,ok=ok)
+
+    def walkthrough(self):
+        self.stage("suggest")
+        self.stage("check")
+        return self.stage("record")
+
+    def test_no_silent_entry_or_backfill(self):
+        self.register("--production")
+        before=set(self.root.iterdir())
+        for name in ("show","check","record","verify"):
+            err=self.stage(name,ok=False)
+            self.assertIn(gu.PROPOSAL,err["reason"])
+        self.assertEqual(before,set(self.root.iterdir()))
+        self.prepare(ok=False)
+        self.assertFalse((self.draft/"direction.json").exists())
+
+    def test_record_cannot_skip_timed_check(self):
+        self.stage("suggest")
+        self.assertIn(gu.CHECK,self.stage("record",ok=False)["reason"])
+        self.stage("verify",ok=False)
+        self.assertFalse((self.root/gu.CHECK).exists())
+        self.assertFalse((self.root/gu.REVIEW).exists())
+
+    def test_proposal_full_film_and_readonly_display(self):
+        for i in range(2,10):
+            extra=deepcopy(self.d["scenes"][0])
+            extra["id"]="S"+str(i)
+            self.d["scenes"].append(extra)
+        self.save()
+        first=self.stage("suggest")
+        self.assertEqual(first["count"],9)
+        self.assertEqual(len(first["scenes"]),9)
+        self.assertEqual(first["status"],"PROVISIONAL")
+        expected=(self.root/gu.PROPOSAL).read_bytes()
+        self.assertEqual(first["proposal_sha256"],intake.sha(expected))
+        self.assertEqual(self.stage("show"),first)
+        self.assertEqual(self.stage("suggest"),first)
+        self.assertEqual((self.root/gu.PROPOSAL).read_bytes(),expected)
+
+    def test_untimed_first_to_rehearsed_split(self):
+        self.split(20,20)
+        del self.b["units"]
+        for beat in self.b["beats"]:
+            del beat["seconds"]
+        self.save()
+        first=self.stage("suggest")
+        self.assertEqual(first["count"],1)
+        self.b["units"]=[dict(id="G1",beats=["a"]),dict(id="G2",beats=["b"])]
+        for beat in self.b["beats"]:
+            beat.update(seconds=20)
+        self.save()
+        self.stage("show",ok=False)
+        self.assertEqual(self.stage("check")["count"],2)
+        reviewed=self.stage("record")
+        self.assertEqual(reviewed["proposal_sha256"],first["proposal_sha256"])
+        self.assertEqual(gu.read(self.root/gu.PROPOSAL)["count"],1)
+        self.assertEqual(self.stage("verify")["count"],2)
+
+    def test_tampered_first_count_or_rows(self):
+        self.walkthrough()
+        p=self.root/gu.PROPOSAL
+        original=gu.read(p)
+        for changed in (dict(original,count=5),dict(original,scenes=[]),dict(original,timing=[])):
+            p.write_bytes(intake.encode(changed))
+            for op in ("show","check","record","verify"):
+                self.stage(op,ok=False)
+
+    def test_new_version_cannot_reuse_same_counts(self):
+        self.stage("suggest")
+        self.d["project"]="sample/v2"
+        self.save()
+        self.stage("show",ok=False)
+        self.stage("check",ok=False)
+
+    def test_changed_script_and_asset_bytes_before_proposal(self):
+        for name in ("hall.ref","scene.txt"):
+            path=self.root/name
+            before=path.read_bytes()
+            path.write_text("new")
+            self.stage("suggest",ok=False)
+            self.assertFalse((self.root/gu.PROPOSAL).exists())
+            path.write_bytes(before)
+
+    def test_versioned_source_update_archives_first(self):
+        first=self.stage("suggest")
+        before=(self.root/gu.PROPOSAL).read_bytes()
+        self.d["assets"][0]["version"]="v2"
+        self.save()
+        self.stage("check",ok=False)
+        self.stage("suggest",ok=False)
+        self.stage("suggest","--previous","wrong",ok=False)
+        self.assertEqual((self.root/gu.PROPOSAL).read_bytes(),before)
+        revision=self.stage("suggest","--previous",first["proposal_sha256"])
+        self.assertNotEqual(revision["proposal_sha256"],first["proposal_sha256"])
+        self.assertEqual((self.root/("gu-proposal-"+first["proposal_sha256"]+".json")).read_bytes(),before)
+        self.stage("check")
+        self.stage("record")
+
+    def test_late_unit_change_requires_fresh_check(self):
+        self.stage("suggest")
+        self.stage("check")
+        self.b["units"][0]["shots"]=["01","02"]
+        self.save()
+        self.stage("record",ok=False)
+        self.stage("check")
+        self.stage("record")
+        self.stage("verify")
+
+    def test_existing_artifacts_cannot_hide_deleted_evidence(self):
+        self.register("--production")
+        self.walkthrough()
+        self.prepare()
+        for name in (gu.PROPOSAL,gu.CHECK):
+            item=self.root/name
+            data=item.read_bytes()
+            item.unlink()
+            self.stage("verify",ok=False)
+            self.stage("record",ok=False)
+            self.prepare(ok=False)
+            self.assertFalse(item.exists())
+            with self.assertRaises(ValueError):intake.verified(self.draft)
+            item.write_bytes(data)
+        intake.verified(self.draft)
+
+    def test_current_index_and_lock_bound_before_record(self):
+        self.indexed()
+        self.save()
+        self.stage("suggest")
+        asset=self.root/"ledger.json"
+        asset.write_text("{}")
+        self.stage("show",ok=False)
+        self.stage("check",ok=False)
+
+    def test_planned_location_only_does_not_clear_production(self):
+        self.d.pop("assets")
+        self.save()
+        out=self.stage("suggest")
+        self.assertEqual(out["scenes"][0]["pending_refs"],["hall"])
+        self.stage("check",ok=False)
+        self.stage("record",ok=False)
+
+    def test_failed_new_suggestion_does_not_overwrite(self):
+        first=self.walkthrough()
+        p=self.root/gu.PROPOSAL
+        original=p.read_bytes()
+        (self.root/"scene.txt").write_bytes(b"unreviewed")
+        self.stage("suggest","--previous",first["proposal_sha256"],ok=False)
+        self.assertEqual(p.read_bytes(),original)
+        self.stage("verify",ok=False)
+
     def test_record_and_mutation(self):
         self.register()
         self.prepare(ok=False)
-        self.cli("gu_plan.py","record",self.root)
+        self.walkthrough()
         self.prepare()
         intake.verified(self.draft)
         self.b['beats'][0]['seconds']=15
         self.save()
-        with self.assertRaisesRegex(ValueError,"gu_review_stale"):intake.verified(self.draft)
+        with self.assertRaisesRegex(ValueError,"proposal_timing_changed"):intake.verified(self.draft)
         self.cli("gu_plan.py","record",self.root,ok=False)
 
     def test_no_plan_downgrade(self):
         self.register()
-        self.cli("gu_plan.py","record",self.root)
+        self.walkthrough()
         self.prepare()
         (self.root/gu.PLAN).unlink()
         (self.root/gu.REVIEW).unlink()
@@ -216,7 +368,7 @@ class Planner(unittest.TestCase):
         with self.assertRaises(ValueError):intake.verified(self.draft)
 
     def test_changed_source(self):
-        self.cli("gu_plan.py","record",self.root)
+        self.walkthrough()
         self.register()
         self.prepare()
         (self.root/'hall.ref').write_text('replacement')
@@ -225,11 +377,13 @@ class Planner(unittest.TestCase):
     def test_other_unit_unchanged(self):
         self.split(20,20)
         self.save()
-        first=self.cli("gu_plan.py","record",self.root)
+        first=self.walkthrough()
         self.register()
         self.prepare()
         self.b['beats'][1]['seconds']=21
         self.save()
+        self.stage("suggest","--previous",first["proposal_sha256"])
+        self.stage("check")
         self.cli("gu_plan.py","record",self.root,"--previous",first['review_sha256'])
         intake.verified(self.draft)
 
@@ -259,7 +413,7 @@ class Planner(unittest.TestCase):
         self.d['project']='station/v2'
         self.b['units'][0]['shots']=list(trace['prompt_shots'])
         self.save()
-        self.cli("gu_plan.py","record",self.root)
+        self.walkthrough()
         self.cli("direction_intake.py","register",self.root,"--project","station/v2","--mode","none")
         target=self.draft/'prompt_video.txt'
         target.write_text(trace['prompt'])
