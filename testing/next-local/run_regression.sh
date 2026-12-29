@@ -34,6 +34,7 @@ fi
   --image-registry "$REPO_ROOT/skill/framewright/references/keyframe_profiles/adapter_registry.yaml" \
   --manifest "$SCRIPT_DIR/expected/protected_anchors.yaml"
 "$PYTHON_BIN" "$VALIDATOR" regression "$SCRIPT_DIR/fixtures"
+PYTHONDONTWRITEBYTECODE=1 "$PYTHON_BIN" "$SCRIPT_DIR/test_gu_plan.py"
 PYTHONDONTWRITEBYTECODE=1 "$PYTHON_BIN" "$SCRIPT_DIR/test_source_review.py"
 PYTHONDONTWRITEBYTECODE=1 "$PYTHON_BIN" "$SCRIPT_DIR/test_production_replay.py"
 PYTHONDONTWRITEBYTECODE=1 "$PYTHON_BIN" "$SCRIPT_DIR/test_slate_handoff.py"

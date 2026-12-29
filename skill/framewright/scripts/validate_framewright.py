@@ -2713,11 +2713,14 @@ def validate_video_prompt_path(
             scope = plan["approved"]["payload"]["scope"]
         receipt, receipt_hash = verified(directory, scope)
         blocks = trace.get("prompt_shots") if isinstance(trace,dict) else None
+        from gu_plan import compare as compare_gu
+        booked=plan["approved"]["payload"]["seconds"] if scope is not None else None
+        compare_gu(receipt,target_model,blocks,booked)
         for shot, reason in check_direction(text, receipt["rules"], blocks):
             errors.append(issue("direction_" + reason, "Check final wording in " + shot, shot_id=shot))
         if handoff is not None and not errors:
             handoff.update(direction_sha256=receipt_hash, direction_scope=receipt["scope"])
-    except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:
+    except (OSError, ValueError, TypeError, KeyError, RecursionError, AttributeError, IndexError, ArithmeticError) as exc:
         errors.append(issue("invalid_direction", str(exc)))
     return errors
 

@@ -5,7 +5,7 @@ description: Plan shots and generation units or compile a scene idea, screenplay
 
 # Framewright
 
-**v5.5.0**. At first use, read the frontmatter and section headings of [Core](references/framewright.md). Verify its `version` matches this entrypoint. Before any Framewright output, state exactly `Loaded: Framewright v<version>` using that value. Stop and report an unreadable or mismatched version.
+**v5.6.0**. At first use, read the frontmatter and section headings of [Core](references/framewright.md). Verify its `version` matches this entrypoint. Before any Framewright output, state exactly `Loaded: Framewright v<version>` using that value. Stop and report an unreadable or mismatched version.
 
 Framewright owns an explicit Framewright request through planning, compilation and follow-up revisions. Use only its registered compiler sources. Compare another prompt skill only on a separate, explicitly requested comparison.
 
@@ -19,6 +19,10 @@ Read the authoritative Core sections for the current scope, permissions, materia
 - **Image.** Read the applicable [image chapters](references/image-stages.md). Resolve the artifact and operation in the [image registry](references/keyframe_profiles/adapter_registry.yaml) and load only its owning profile. Midjourney V8.2 defaults for new Shot Plates and Keyframes. GPT Image 2.5 defaults for Storyboard, can create Shot Plates or Keyframes by explicit choice and owns all three edit routes. Edits start from the immutable original master. Apply the selected profile's implementation and surface rules.
 - **Director and project Profiles.** Read the Profiles selected for this scope and apply them to open choices. Use the project's selected copy. For a role-based Profile read common and directing, plus only the applicable project line if needed. Do not import other roles by default. If the selected source is unavailable, flag the gap and proceed only on independent choices. Keep personal profiles outside the Skill package. Current instructions, approved shots and stricter sound limits take precedence. For video, carry any applicable explicit visual style into each unit's opening goal as specified in §13.1. Treat selected Profiles as director input and exclude them from `--compiler-source`.
 - **Craft.** For material camera execution, combined camera/body movement, ordinary dialogue or listening, emotion, secondary motion, or a material still-frame viewpoint, crop, scale or focus conflict, read [camera and motion](references/craft/camera-motion.md). For reference, asymmetric identity or surface conflicts, read [identity and material](references/craft/identity-material.md). For lighting, exposure, sound timing, vocal additions or silence, read [light and sound](references/craft/light-sound.md). For timecoded cut notes, failed or partly usable takes, read [diagnosis and repair](references/craft/diagnosis-repair.md).
+
+## Scene grouping before the first proposal
+
+For every film planning assignment, follow [scene grouping](references/gu-planning.md). Register with --production. Use [gu_plan.py](scripts/gu_plan.py) suggest before proposing units, check before sharing timed boards and record the reviewed plan before prepare. Start with the compatible location uploads for each scene, then test the fewest feasible units. Explain only necessary extra groups. Never turn a rough character count into a mandatory cut. Keep a standalone one-unit draft lightweight. Re-register legacy film briefs before expanding work. Do not ask the director for a GU number.
 
 ## Plan and compile
 

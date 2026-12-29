@@ -269,15 +269,16 @@ def derive(root, project, mode, units, notes=None, source=None):
     return result
 
 
-def expected(directory, scope):
+def expected(directory, scope, *, preparing=False, previous=None):
+    import gu_plan
     root = project_root(directory)
     raw = load(root/BRIEF)
     brief = json.loads(raw,object_pairs_hook=unique)
-    need(isinstance(brief,dict) and set(brief)-{"notes","profile","requested_mode","origin","support"}=={"project","source_sha256","mode","units"},
+    need(isinstance(brief,dict) and set(brief)-{"notes","profile","requested_mode","origin","support","gu_mode"}=={"project","source_sha256","mode","units"},
          "director_brief_fields")
     notes = brief.get("notes",[])
     source = load(root/SOURCE)
-    need(brief == derive(root,brief["project"],brief.get("requested_mode",brief["mode"]),brief["units"],notes,source),"director_source_changed")
+    need({k:v for k,v in brief.items() if k!="gu_mode"} == derive(root,brief["project"],brief.get("requested_mode",brief["mode"]),brief["units"],notes,source),"director_source_changed")
     project,version,scene,gu,take = parts(scope,5)
     need(brief["project"]==project+"/"+version, "direction_wrong_project")
     rules = dict(brief["units"].get(scene+"/"+gu,{}))
@@ -323,6 +324,28 @@ def expected(directory, scope):
         mode = "none"
     if mode == "none" and "handheld" in rules:
         mode = "scoped"
+    # Job registration is sticky. A deleted plan cannot downgrade a production.
+    mode_key=brief.get("gu_mode")
+    need(not preparing or mode_key is not None,"register_legacy_scope_before_new_draft")
+    need(mode_key in (None,"production","single"),"gu_registration_mode")
+    if mode_key=="production" or gu_plan.present(root):
+        need(mode_key=="production","register_production_before_drafting")
+        provenance["gu"]=gu_plan.binding(root,scope)
+    elif mode_key=="single":
+        key=scene+"/"+gu
+        marker=root/gu_plan.SINGLE
+        current=load(marker)
+        state=json.loads(current,object_pairs_hook=unique)
+        need(state.get("project")==brief["project"],"wrong_single_project")
+        if preparing and state["key"]!=key:
+            if state["key"] is not None:
+                # A deliberate replacement of the *same* sole draft invalidates its old ID.
+                need(previous and previous==sha(load(directory/RECEIPT)) and
+                     state["folder"]==directory.relative_to(root).as_posix(),
+                     "additional_GU_requires_reviewed_plan")
+            state.update(key=key,folder=directory.relative_to(root).as_posix())
+            write(marker,state,sha(current))
+        need(state["key"]==key,"additional_GU_requires_reviewed_plan")
     return dict(scope=scope, directory=directory.resolve().relative_to(root).as_posix(),
                 brief_sha256=sha(raw), mode=mode, rules=rules, **provenance)
 
@@ -414,6 +437,8 @@ def record_note(directory, scope, supplied, words):
     if not notes or notes[-1]!=note:
         source = original[0]+("\n"+words+"\n").encode()
         updated = derive(root,brief["project"],brief.get("requested_mode",brief["mode"]),brief["units"],notes+[note],source)
+        if "gu_mode" in brief:
+            updated["gu_mode"]=brief["gu_mode"]
         changed = []
         try:
             for path,old,new in zip(paths,original,(source,encode(updated),None)):
@@ -451,6 +476,7 @@ def main():
     register.add_argument("--project",required=True)
     register.add_argument("--mode",choices=["none","visible","scoped"])
     register.add_argument("--units",type=Path)
+    register.add_argument("--production",action="store_true",help="Require reviewed scene grouping before preparing any draft.")
     prepare = sub.add_parser("prepare",allow_abbrev=False)
     prepare.add_argument("--scope",required=True)
     for command in (register,prepare):
@@ -471,10 +497,16 @@ def main():
                 notes = (json.loads(load(previous),object_pairs_hook=unique).get("notes",[])
                          if previous.exists() else [])
                 data = derive(directory,args.project,args.mode,units,notes)
+                import gu_plan
+                prior=json.loads(load(previous),object_pairs_hook=unique) if previous.exists() else {}
+                data["gu_mode"]=("production" if args.production or prior.get("gu_mode")=="production"
+                                 or gu_plan.present(directory) else "single")
                 key = "brief_sha256"
                 value = write(directory/BRIEF,data,args.previous)
+                if data["gu_mode"]=="single" and not (directory/gu_plan.SINGLE).exists():
+                    write(directory/gu_plan.SINGLE,dict(project=args.project,key=None),None)
             else:
-                data = expected(directory,args.scope)
+                data = expected(directory,args.scope,preparing=True,previous=args.previous)
                 key = "direction_sha256"
                 value = write(directory/RECEIPT,data,args.previous)
         report = {"status":"RECORDED","mode":data["mode"],key:value,"can_submit":False}
@@ -482,7 +514,7 @@ def main():
             report["origin"] = data["origin"]
         print(json.dumps(report))
         return 0
-    except (OSError,ValueError,TypeError,KeyError,AttributeError,RecursionError) as exc:
+    except (OSError,ValueError,TypeError,KeyError,AttributeError,RecursionError,IndexError,ArithmeticError) as exc:
         print(json.dumps(dict(status="HOLD",reason=str(exc),can_submit=False)))
         return 1
 

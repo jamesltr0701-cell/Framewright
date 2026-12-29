@@ -1,6 +1,6 @@
 ---
 project_name: "Framewright"
-version: "5.5.0"
+version: "5.6.0"
 author: "Tairan Li"
 language: "en" # Language of this specification. Prompt prose follows §8.7.
 compiler_mode: "asset_aware_storyboard_to_video"
@@ -412,11 +412,11 @@ Prefer positive containment language when possible.
 
 ### 8.9 Generation-Unit Feasibility Gate
 
-Run this gate on the provisional spine before freezing it or generating any prompt.
+Run the [scene grouping check](gu-planning.md) before the first proposal, before freezing a timed plan and before generating any production prompt. First group the actual or intended uploads, prioritizing location. Start with one source per compatible scene block. Explain every extra group using incompatible assets, measured capacity or an explicit director decision. Where duration is uncertain, prefer fewer units and rehearse internally. Treat ordinary Chinese speech density only as an initial estimate. Only after testing the minimum source count choose the cut that preserves the performance.
 
 For an open plan, start with one generation unit per uninterrupted scene in its main playing space. Keep it together when the action is playable within the selected route and the necessary spatial and material states can coexist. Views through the same space or a planned move across a threshold can belong to one continuous beat. A repeated location in a later dramatic scene does not make those scenes one unit.
 
-For a first proposal, test the whole playable scene before listing sources. Try it against the time available, then check spatial resets, concurrent obligations and independent coverage. A change in dramatic purpose, ordinary reverse angle or adjacent space reached in action is weak evidence for a new source. A reverse that needs an incompatible background or many fixed identities in precise positions can change the decision. Count what must hold together at the same instant. Resolve sequential changes under §9 first. Image and state counts alone decide nothing beyond actual route limits.
+For a first proposal, test the whole playable scene before listing sources. Identify the upload set first. Test available time, spatial resets, concurrent obligations and independent coverage inside that set. A change in dramatic purpose, ordinary reverse angle or adjacent space reached in action is weak evidence for a new source. A reverse that needs an incompatible background or many fixed identities in precise positions can change the decision. Count what must hold together at the same instant. Resolve sequential changes under §9 first. Image and state counts alone decide nothing beyond actual route limits.
 
 Assess:
 

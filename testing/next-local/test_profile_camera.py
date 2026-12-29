@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from gu_case import two
 
 SCRIPTS = Path(os.environ.get("FW_TEST_SCRIPTS", Path(__file__).resolve().parents[2]/"skill/framewright/scripts"))
 INTAKE = SCRIPTS/"direction_intake.py"
@@ -94,6 +95,7 @@ class ProfileCamera(unittest.TestCase):
         self.check(GOOD.replace("他站定，多留一拍","他停住不动"))
 
     def test_only_directed_units_override_a_wider_default(self):
+        two(self.root,"demo/r1")
         self.words.write_text("仅 G2 明显手持。")
         self.register("--mode","scoped",units={"S1/G2":{"handheld":"all"}})
         self.prepare()
@@ -104,6 +106,7 @@ class ProfileCamera(unittest.TestCase):
         self.check(WEAK,"direction_visible_handheld")
 
     def test_selected_shots_and_explicit_hold_only(self):
+        two(self.root,"demo/r1")
         self.select(applies={"S1/G1":["02"]}, section="directing", line=None)
         self.register(units={"S1/G1":{"holds":["02"]}})
         self.prepare()
